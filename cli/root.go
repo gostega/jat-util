@@ -210,7 +210,7 @@ func cmdInstall(args []string) error {
 
 	// One named tool, the original form: resolve, show or run.
 	if fs.NArg() == 1 && !*all {
-		name := fs.Arg(0)
+		name := canonicalTool(tbl, fs.Arg(0))
 		tool, ok := tbl[name]
 		if !ok {
 			if _, saved := cfg.Installers[name]; saved {

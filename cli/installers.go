@@ -180,6 +180,7 @@ func cmdSetDefault(args []string) error {
 	if err != nil {
 		return err
 	}
+	tool = canonicalTool(effectiveTools(cfg), tool)
 	if _, ok := cfg.Installers[choice]; !ok {
 		builtin, known := tools[tool]
 		if !slices.Contains(allMethods, choice) {
@@ -208,14 +209,15 @@ func cmdUnsetDefault(args []string) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := cfg.Defaults[args[0]]; !ok {
+	tool := canonicalTool(effectiveTools(cfg), args[0])
+	if _, ok := cfg.Defaults[tool]; !ok {
 		return fmt.Errorf("no default set for %q", args[0])
 	}
-	delete(cfg.Defaults, args[0])
+	delete(cfg.Defaults, tool)
 	if err := saveConfig(cfg); err != nil {
 		return err
 	}
-	fmt.Printf("%s is back to its built-in default\n", args[0])
+	fmt.Printf("%s is back to its built-in default\n", tool)
 	return nil
 }
 

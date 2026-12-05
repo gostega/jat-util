@@ -39,6 +39,22 @@ var profileOrder = map[string][]string{
 
 var allMethods = []string{"mise", "brew", "cask", "apt", "npm", "curlscript", "appstore", "manual"}
 
+// toolAliases are other names a tool answers to on the command line. They are
+// not rows of their own, so menus, lists and --all show each tool once.
+var toolAliases = map[string]string{"fly": "flyctl"}
+
+// canonicalTool is the table name for what the user typed. A tool that really
+// is called that (the user's own, say) wins over an alias.
+func canonicalTool(tbl map[string]Tool, name string) string {
+	if _, ok := tbl[name]; ok {
+		return name
+	}
+	if real, ok := toolAliases[name]; ok {
+		return real
+	}
+	return name
+}
+
 // Seeded from accepted-tools.md.
 var tools = map[string]Tool{
 	// Apps
@@ -162,6 +178,11 @@ var tools = map[string]Tool{
 		Bin:     "aws",
 		Methods: map[string]string{"brew": "brew install awscli"},
 		Docs:    "https://aws.amazon.com/cli/",
+	},
+	"flyctl": {
+		Group:   "CLI tools",
+		Methods: map[string]string{"brew": "brew install flyctl", "curlscript": "curl -L https://fly.io/install.sh | sh"},
+		Docs:    "https://fly.io/docs/flyctl/install/",
 	},
 	"gh": {
 		Group:   "CLI tools",

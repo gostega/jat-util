@@ -80,13 +80,13 @@ func TestValidateInstaller(t *testing.T) {
 func TestUnknownToolNamingAnInstallerSuggestsSetDefault(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	cfg := Config{Profile: "macos", Installers: map[string]Installer{
-		"flyctl": {Method: "brew", Command: "brew install flyctl"},
+		"mytool": {Method: "brew", Command: "brew install mytool"},
 	}}
 	if err := saveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
-	err := cmdInstall([]string{"flyctl", "--show"})
-	want := "jat install set-default flyctl flyctl"
+	err := cmdInstall([]string{"mytool", "--show"})
+	want := "jat install set-default mytool mytool"
 	if err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("error = %v; want it to suggest %q", err, want)
 	}

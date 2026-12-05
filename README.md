@@ -108,6 +108,8 @@ will not chsh you to the stock bash 3.2.
   chosen once at `jat init` and saved to config (~/.jat/config)
 - Each tool has a default install method per profile — e.g. on `macos`,
   `jat install gh` defaults to brew.
+- A few tools answer to a second name: `jat install fly` is
+  `jat install flyctl`.
 - Override the method per invocation: `jat install gh --curlscript` (also
   `--brew`, `--mise`, `--npm`, `--manual`, ...).
 - `--show` prints the exact command that would run instead of running it.
