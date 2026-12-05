@@ -132,6 +132,9 @@ func cmdAddInstaller(args []string) error {
 		return err
 	}
 	fmt.Printf("installer %q saved to %s\n", name, configPath())
+	if !slices.Contains(slices.Collect(stdmaps.Values(cfg.Defaults)), name) {
+		fmt.Printf("to use it: jat install set-default <tool> %s\n", name)
+	}
 	return nil
 }
 

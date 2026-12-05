@@ -1,6 +1,9 @@
 package cli
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestUserLayerOverBuiltins(t *testing.T) {
 	cfg := Config{
@@ -69,5 +72,22 @@ func TestValidateInstaller(t *testing.T) {
 		if err := validateInstaller(c.name, c.inst); (err == nil) != c.ok {
 			t.Errorf("validateInstaller(%q, %+v) = %v, want ok=%v", c.name, c.inst, err, c.ok)
 		}
+	}
+}
+
+// A saved installer that no tool uses must say how to wire it up, not send the
+// user back to add-installer.
+func TestUnknownToolNamingAnInstallerSuggestsSetDefault(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	cfg := Config{Profile: "macos", Installers: map[string]Installer{
+		"flyctl": {Method: "brew", Command: "brew install flyctl"},
+	}}
+	if err := saveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	err := cmdInstall([]string{"flyctl", "--show"})
+	want := "jat install set-default flyctl flyctl"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("error = %v; want it to suggest %q", err, want)
 	}
 }

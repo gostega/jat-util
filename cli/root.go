@@ -213,6 +213,9 @@ func cmdInstall(args []string) error {
 		name := fs.Arg(0)
 		tool, ok := tbl[name]
 		if !ok {
+			if _, saved := cfg.Installers[name]; saved {
+				return fmt.Errorf("%q is one of your installers, but no tool uses it yet (run: jat install set-default %s %s)", name, name, name)
+			}
 			return fmt.Errorf("unknown tool %q (try: jat list, or jat install add-installer)", name)
 		}
 		method, cmd, err := resolve(tool, cfg.Profile, override)

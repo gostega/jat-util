@@ -129,6 +129,7 @@ will not chsh you to the stock bash 3.2.
   jat install remove-installer claude-native
   ```
 
+  Adding an installer changes nothing until `set-default` points a tool at it.
   `set-default` also works for a tool jat doesn't know yet, which adds it.
 - `tools.md` / `sort.html` in this repo are the seed data for the
   tool → default-method mapping.
