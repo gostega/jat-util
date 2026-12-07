@@ -173,6 +173,15 @@ var tools = map[string]Tool{
 	},
 
 	// CLI tools
+	"tailscale": {
+		Group: "CLI tools",
+		// The Mac cask installs Tailscale.app and puts nothing on PATH; the
+		// Linux script installs a binary. Either one counts as installed.
+		Bin:     "bash",
+		Check:   []string{"bash", "-c", "command -v tailscale >/dev/null || [ -d /Applications/Tailscale.app ]"},
+		Methods: map[string]string{"cask": "brew install --cask tailscale-app", "curlscript": "curl -fsSL https://tailscale.com/install.sh | sh"},
+		Docs:    "https://tailscale.com/download",
+	},
 	"awscli": {
 		Group:   "CLI tools",
 		Bin:     "aws",
