@@ -1,0 +1,7 @@
+{
+  "description": "Cinnamon windows like a Mac: Alt+Tab between apps, Alt+` straight to the app's next window, no popup",
+  "profiles": ["debian"],
+  "actions": [
+    {"do": "install", "tool": "mac-like-window-management", "note": "a Cinnamon extension, enabled for your user; turn parts off in System Settings > Extensions"}
+  ]
+}

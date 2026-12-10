@@ -282,4 +282,14 @@ var tools = map[string]Tool{
 		Methods: map[string]string{"curlscript": `bash -c "$(curl -fsSL https://raw.githubusercontent.com/ohmybash/oh-my-bash/master/tools/install.sh)" bash --unattended`},
 		Docs:    "https://github.com/ohmybash/oh-my-bash",
 	},
+	"mac-like-window-management": {
+		Group: "Other",
+		// A Cinnamon extension: Alt+Tab between apps, Alt+` straight to the
+		// app's next window. Only a Cinnamon desktop can have it, so the
+		// cinnamon binary gates it; installed means it is in the enabled list.
+		Bin:     "cinnamon",
+		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-switching@gostega'"`},
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-mac-switching/main/install.sh | bash"},
+		Docs:    "https://github.com/gostega/cinnamon-mac-switching",
+	},
 }
