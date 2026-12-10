@@ -5,6 +5,21 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.6.0 — 2026-12-10
+
+### Added
+
+- `jat install tailscale`: the Tailscale app on macOS, Tailscale's install
+  script on Debian.
+- `jat install flyctl`, also as `jat install fly`.
+
+### Fixed
+
+- `jat install add-installer` now says to run `set-default` when no tool uses
+  the installer you added.
+
+Upgrade: nothing to do
+
 ## v0.5.0 — 2026-11-27
 
 ### Added
