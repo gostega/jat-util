@@ -195,6 +195,11 @@ jat migrate send --to-template my-mac          # save this machine's config as a
   - `iterm2-natural-text` — iTerm2 keys that edit text like a Mac app
     (⌘←/→ line start/end, ⌥←/→ by word, ⌘⌫ delete line), as a dynamic
     profile made the default. Skipped entirely when iTerm2 isn't installed.
+  - `mac-like-window-management` (Debian, Cinnamon desktop) — Alt+Tab
+    switches between apps and Alt+` goes straight to the app's next window
+    with no popup, via the
+    [cinnamon-mac-switching](https://github.com/gostega/cinnamon-mac-switching)
+    extension. Also `jat install mac-like-window-management`.
 - **Examples to copy** are in [`examples/templates/`](examples/templates/):
   `mac-dev` combines both built-ins with installs, `dock-clean` and a
   Ghostty key map that only applies when Ghostty is installed.
