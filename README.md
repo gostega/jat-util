@@ -196,7 +196,7 @@ jat migrate send --to-template my-mac          # save this machine's config as a
     (⌘←/→ line start/end, ⌥←/→ by word, ⌘⌫ delete line), as a dynamic
     profile made the default. Skipped entirely when iTerm2 isn't installed.
   - `mac-like-window-management` (Debian, Cinnamon desktop) — Alt+Tab
-    switches between apps and Alt+` goes straight to the app's next window
+    switches between apps and Alt+&#96; goes straight to the app's next window
     with no popup, via the
     [cinnamon-mac-switching](https://github.com/gostega/cinnamon-mac-switching)
     extension. Also `jat install mac-like-window-management`.
