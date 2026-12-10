@@ -5,6 +5,23 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.7.0 — 2026-12-10
+
+### Added
+
+- `mac-like-window-management`, as a tool and as a built-in Debian template:
+  on a Cinnamon desktop, Alt+Tab switches between applications and Alt+&#96;
+  goes straight to the current app's next window, with no popup. It installs
+  the [cinnamon-mac-switching](https://github.com/gostega/cinnamon-mac-switching)
+  extension for your user.
+
+### Fixed
+
+- `jat list` and `jat template list` stay aligned when a tool or template
+  name is long.
+
+Upgrade: nothing to do
+
 ## v0.6.0 — 2026-12-10
 
 ### Added
