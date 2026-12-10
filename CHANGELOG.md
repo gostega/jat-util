@@ -5,6 +5,23 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## Unreleased
+
+### Added
+
+- `mac-like-text-keys`, as a tool and as a built-in Debian template: on a
+  Cinnamon desktop, Alt+Backspace deletes to the start of the line in any
+  app, like Cmd+Backspace on a Mac. It is a separate Cinnamon extension
+  from window management, so either can be installed alone.
+
+### Changed
+
+- `mac-like-window-management` installs from the extension's renamed repo,
+  [cinnamon-mac](https://github.com/gostega/cinnamon-mac), and installs only
+  the app-switching extension from it.
+
+Upgrade: nothing to do
+
 ## v0.7.0 — 2026-12-10
 
 ### Added

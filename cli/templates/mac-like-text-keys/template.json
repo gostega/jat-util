@@ -1,0 +1,7 @@
+{
+  "description": "Cinnamon text editing like a Mac: Alt+Backspace deletes to the start of the line in any app",
+  "profiles": ["debian"],
+  "actions": [
+    {"do": "install", "tool": "mac-like-text-keys", "note": "a Cinnamon extension, enabled for your user; turn it off in System Settings > Extensions"}
+  ]
+}

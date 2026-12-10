@@ -197,9 +197,13 @@ jat migrate send --to-template my-mac          # save this machine's config as a
     profile made the default. Skipped entirely when iTerm2 isn't installed.
   - `mac-like-window-management` (Debian, Cinnamon desktop) — Alt+Tab
     switches between apps and Alt+&#96; goes straight to the app's next window
-    with no popup, via the
-    [cinnamon-mac-switching](https://github.com/gostega/cinnamon-mac-switching)
-    extension. Also `jat install mac-like-window-management`.
+    with no popup, via the app-switching extension from
+    [cinnamon-mac](https://github.com/gostega/cinnamon-mac). Also
+    `jat install mac-like-window-management`.
+  - `mac-like-text-keys` (Debian, Cinnamon desktop) — Alt+Backspace deletes
+    to the start of the line in any app, like ⌘⌫, via the text-keys
+    extension from the same repo. Separate from window management, so
+    either can be had alone. Also `jat install mac-like-text-keys`.
 - **Examples to copy** are in [`examples/templates/`](examples/templates/):
   `mac-dev` combines both built-ins with installs, `dock-clean` and a
   Ghostty key map that only applies when Ghostty is installed.
