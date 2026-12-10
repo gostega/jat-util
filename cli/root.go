@@ -411,16 +411,21 @@ func cmdList(args []string) error {
 		return err
 	}
 	all := effectiveTools(cfg)
-	for _, name := range slices.Sorted(maps(all)) {
+	names := slices.Sorted(maps(all))
+	w := 20
+	for _, name := range names {
+		w = max(w, len(name))
+	}
+	for _, name := range names {
 		method, _, err := resolve(all[name], cfg.Profile, "")
 		if err != nil {
-			fmt.Printf("%-20s %s\n", name, "—")
+			fmt.Printf("%-*s %s\n", w, name, "—")
 			continue
 		}
 		if all[name].Installer != "" {
 			method += " (" + all[name].Installer + ")"
 		}
-		fmt.Printf("%-20s %s\n", name, method)
+		fmt.Printf("%-*s %s\n", w, name, method)
 	}
 	return nil
 }

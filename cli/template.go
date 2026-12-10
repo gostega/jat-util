@@ -402,12 +402,16 @@ func cmdTemplate(args []string) error {
 		fmt.Println("no templates")
 		return nil
 	}
+	w := 22
+	for _, t := range ts {
+		w = max(w, len(t.Name))
+	}
 	for _, t := range ts {
 		origin := t.Origin
 		if t.Shadows {
 			origin += " (hides the built-in)"
 		}
-		fmt.Printf("  %-22s %s\n  %-22s %s\n", t.Name, t.Description, "", origin)
+		fmt.Printf("  %-*s %s\n  %-*s %s\n", w, t.Name, t.Description, w, "", origin)
 	}
 	fmt.Printf("\nyour own go in %s/<name> — make one with: jat migrate send --to-template <name>\n", userTemplateDir(home))
 	return nil
