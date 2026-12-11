@@ -289,8 +289,8 @@ var tools = map[string]Tool{
 		// cinnamon binary gates it; installed means it is in the enabled list.
 		Bin:     "cinnamon",
 		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-switching@gostega'"`},
-		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-mac/main/install.sh | bash -s -- switching"},
-		Docs:    "https://github.com/gostega/cinnamon-mac",
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- switching"},
+		Docs:    "https://github.com/gostega/cinnamon-macos",
 	},
 	"mac-like-text-keys": {
 		Group: "Other",
@@ -299,7 +299,7 @@ var tools = map[string]Tool{
 		// the start of the line in any app, like Cmd+Backspace.
 		Bin:     "cinnamon",
 		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-text-keys@gostega'"`},
-		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-mac/main/install.sh | bash -s -- text-keys"},
-		Docs:    "https://github.com/gostega/cinnamon-mac",
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- text-keys"},
+		Docs:    "https://github.com/gostega/cinnamon-macos",
 	},
 }
