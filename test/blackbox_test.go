@@ -340,7 +340,9 @@ func TestInstallAllDryRunIsAPlanOnly(t *testing.T) {
 				t.Errorf("%s plan missing %q:\n%s", flag, want, out)
 			}
 		}
-		if strings.Index(out, "homebrew") > strings.Index(out, "ghostty") {
+		// Any cask will do: which apps are already installed (and so dropped
+		// from the plan) depends on the machine running the test.
+		if cask := strings.Index(out, " cask "); cask >= 0 && strings.Index(out, "homebrew") > cask {
 			t.Errorf("%s: homebrew should come before the casks that need it", flag)
 		}
 	}
