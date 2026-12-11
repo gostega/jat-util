@@ -19,6 +19,7 @@ import (
 var methodNeeds = map[string]string{
 	"brew": "homebrew",
 	"cask": "homebrew",
+	"fnm":  "fnm",
 	"mise": "mise",
 	"npm":  "node",
 }

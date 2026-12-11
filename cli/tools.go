@@ -33,11 +33,11 @@ var toolGroups = []string{"Apps", "Package managers", "CLI tools", "Runtimes", "
 // Install method preference per profile: the first method a tool actually has
 // wins, so a tool only needs the methods that genuinely exist for it.
 var profileOrder = map[string][]string{
-	"macos":  {"mise", "brew", "cask", "npm", "curlscript", "appstore", "manual"},
-	"debian": {"mise", "apt", "npm", "curlscript", "manual"},
+	"macos":  {"fnm", "mise", "brew", "cask", "npm", "curlscript", "appstore", "manual"},
+	"debian": {"fnm", "mise", "apt", "npm", "curlscript", "manual"},
 }
 
-var allMethods = []string{"mise", "brew", "cask", "apt", "npm", "curlscript", "appstore", "manual"}
+var allMethods = []string{"fnm", "mise", "brew", "cask", "apt", "npm", "curlscript", "appstore", "manual"}
 
 // toolAliases are other names a tool answers to on the command line. They are
 // not rows of their own, so menus, lists and --all show each tool once.
@@ -161,6 +161,11 @@ var tools = map[string]Tool{
 		Methods: map[string]string{"curlscript": `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`},
 		Docs:    "https://brew.sh",
 	},
+	"fnm": {
+		Group:   "Package managers",
+		Methods: map[string]string{"brew": "brew install fnm", "curlscript": "curl -fsSL https://fnm.vercel.app/install | bash"},
+		Docs:    "https://github.com/Schniz/fnm",
+	},
 	"mise": {
 		Group:   "Package managers",
 		Methods: map[string]string{"brew": "brew install mise", "curlscript": "curl https://mise.run | sh"},
@@ -245,7 +250,7 @@ var tools = map[string]Tool{
 	// mise-managed runtimes
 	"node": {
 		Group:   "Runtimes",
-		Methods: map[string]string{"mise": "mise use -g node@lts", "brew": "brew install node"},
+		Methods: map[string]string{"fnm": "fnm install --lts && fnm default lts-latest", "mise": "mise use -g node@lts", "brew": "brew install node"},
 		Docs:    "https://nodejs.org",
 	},
 	"pnpm": {
