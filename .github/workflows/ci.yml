@@ -1,7 +1,11 @@
 name: ci
 
+# On pushes to main too: two PRs can each pass alone and still break main
+# once both are merged (two "bw" entries did, in #8 and #13).
 on:
   pull_request:
+    branches: ["main"]
+  push:
     branches: ["main"]
 
 permissions:
