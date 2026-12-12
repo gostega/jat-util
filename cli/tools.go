@@ -202,6 +202,11 @@ var tools = map[string]Tool{
 		Methods: map[string]string{"brew": "brew install flyctl", "curlscript": "curl -L https://fly.io/install.sh | sh"},
 		Docs:    "https://fly.io/docs/flyctl/install/",
 	},
+	"bw": {
+		Group:   "CLI tools",
+		Methods: map[string]string{"brew": "brew install bitwarden-cli", "npm": "npm install -g @bitwarden/cli"},
+		Docs:    "https://bitwarden.com/help/cli/",
+	},
 	"gh": {
 		Group:   "CLI tools",
 		Methods: map[string]string{"brew": "brew install gh"},
