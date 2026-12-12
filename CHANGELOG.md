@@ -5,6 +5,18 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.8.0 — 2026-12-12
+
+### Added
+
+- `jat install bw`: the Bitwarden CLI, through brew on macOS and as the
+  native binary from Bitwarden's GitHub releases on Debian (x86_64).
+- `jat install bitwarden` installs the desktop app on Debian, from the
+  `.deb` in Bitwarden's GitHub releases, and jat now sees it as installed
+  there.
+
+Upgrade: nothing to do
+
 ## v0.7.0 — 2026-12-10
 
 ### Added
