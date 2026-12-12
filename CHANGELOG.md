@@ -15,6 +15,11 @@ is "nothing to do".
   `.deb` in Bitwarden's GitHub releases, and jat now sees it as installed
   there.
 
+### Fixed
+
+- Using a password manager with `jat migrate` now sets it up as it goes:
+  choose it, install its CLI, sign in, and carry on.
+
 Upgrade: nothing to do
 
 ## v0.7.0 — 2026-12-10
