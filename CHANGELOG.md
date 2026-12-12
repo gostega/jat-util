@@ -5,10 +5,15 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
-## Unreleased
+## v0.8.0 — 2026-12-12
 
 ### Added
 
+- `jat install bw`: the Bitwarden CLI, through brew on macOS and as the
+  native binary from Bitwarden's GitHub releases on Debian (x86_64).
+- `jat install bitwarden` installs the desktop app on Debian, from the
+  `.deb` in Bitwarden's GitHub releases, and jat now sees it as installed
+  there.
 - `mac-like-text-keys`, as a tool and as a built-in Debian template: on a
   Cinnamon desktop, Alt+Backspace deletes to the start of the line in any
   app, like Cmd+Backspace on a Mac. It is a separate Cinnamon extension
@@ -17,8 +22,13 @@ is "nothing to do".
 ### Changed
 
 - `mac-like-window-management` installs from the extension's renamed repo,
-  [cinnamon-mac](https://github.com/gostega/cinnamon-mac), and installs only
-  the app-switching extension from it.
+  [cinnamon-macos](https://github.com/gostega/cinnamon-macos), and installs
+  only the app-switching extension from it.
+
+### Fixed
+
+- Using a password manager with `jat migrate` now sets it up as it goes:
+  choose it, install its CLI, sign in, and carry on.
 
 Upgrade: nothing to do
 

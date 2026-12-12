@@ -29,6 +29,9 @@ func normaliseTransport(t string) (string, error) {
 			return "", err
 		}
 		if cfg.Vault == nil {
+			if stdinIsTerminal() {
+				return "vault", nil // configuredVault sets it up
+			}
 			return "", fmt.Errorf("no vault chosen — run: jat vault set --manager %s", t)
 		}
 		if cfg.Vault.Manager != t {
@@ -37,6 +40,14 @@ func normaliseTransport(t string) (string, error) {
 		return "vault", nil
 	}
 	return "", fmt.Errorf("unknown transport %q (want %s)", t, strings.Join(transports, " or "))
+}
+
+// managerNamed is the transport spelling when it names a password manager.
+func managerNamed(transport string) string {
+	if slices.Contains(connectorNames(), transport) {
+		return transport
+	}
+	return ""
 }
 
 func cmdMigrate(args []string) error {
@@ -118,6 +129,7 @@ func migrateSend(args []string) error {
 			*transport = choice
 		}
 	}
+	manager := managerNamed(*transport)
 	if *transport, err = normaliseTransport(*transport); err != nil {
 		return err
 	}
@@ -131,7 +143,7 @@ func migrateSend(args []string) error {
 		if *out != "" {
 			return fmt.Errorf("--out is for --transport file; the vault names its own document")
 		}
-		if conn, vault, err = configuredVault(); err != nil {
+		if conn, vault, err = configuredVault(manager); err != nil {
 			return err
 		}
 	}
