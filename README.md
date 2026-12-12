@@ -198,7 +198,7 @@ jat migrate send --to-template my-mac          # save this machine's config as a
   - `mac-like-window-management` (Debian, Cinnamon desktop) — Alt+Tab
     switches between apps and Alt+&#96; goes straight to the app's next window
     with no popup, via the app-switching extension from
-    [cinnamon-mac](https://github.com/gostega/cinnamon-mac). Also
+    [cinnamon-macos](https://github.com/gostega/cinnamon-macos). Also
     `jat install mac-like-window-management`.
   - `mac-like-text-keys` (Debian, Cinnamon desktop) — Alt+Backspace deletes
     to the start of the line in any app, like ⌘⌫, via the text-keys
