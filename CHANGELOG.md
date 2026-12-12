@@ -14,6 +14,16 @@ is "nothing to do".
 - `jat install bitwarden` installs the desktop app on Debian, from the
   `.deb` in Bitwarden's GitHub releases, and jat now sees it as installed
   there.
+- `mac-like-text-keys`, as a tool and as a built-in Debian template: on a
+  Cinnamon desktop, Alt+Backspace deletes to the start of the line in any
+  app, like Cmd+Backspace on a Mac. It is a separate Cinnamon extension
+  from window management, so either can be installed alone.
+
+### Changed
+
+- `mac-like-window-management` installs from the extension's renamed repo,
+  [cinnamon-macos](https://github.com/gostega/cinnamon-macos), and installs
+  only the app-switching extension from it.
 
 ### Fixed
 
