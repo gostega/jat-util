@@ -24,7 +24,7 @@ func migrateInspect(args []string) error {
 	}
 	bundlePath := fs_.Arg(0)
 	if *key != "" {
-		path, cleanup, err := bundleFromVault(*key)
+		path, cleanup, err := bundleFromVault("", *key)
 		if err != nil || path == "" {
 			return err
 		}

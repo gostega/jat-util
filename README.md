@@ -197,9 +197,13 @@ jat migrate send --to-template my-mac          # save this machine's config as a
     profile made the default. Skipped entirely when iTerm2 isn't installed.
   - `mac-like-window-management` (Debian, Cinnamon desktop) — Alt+Tab
     switches between apps and Alt+&#96; goes straight to the app's next window
-    with no popup, via the
-    [cinnamon-mac-switching](https://github.com/gostega/cinnamon-mac-switching)
-    extension. Also `jat install mac-like-window-management`.
+    with no popup, via the app-switching extension from
+    [cinnamon-macos](https://github.com/gostega/cinnamon-macos). Also
+    `jat install mac-like-window-management`.
+  - `mac-like-text-keys` (Debian, Cinnamon desktop) — Alt+Backspace deletes
+    to the start of the line in any app, like ⌘⌫, via the text-keys
+    extension from the same repo. Separate from window management, so
+    either can be had alone. Also `jat install mac-like-text-keys`.
 - **Examples to copy** are in [`examples/templates/`](examples/templates/):
   `mac-dev` combines both built-ins with installs, `dock-clean` and a
   Ghostty key map that only applies when Ghostty is installed.
@@ -229,16 +233,20 @@ jat migrate send --to-template my-mac          # save this machine's config as a
 ### Through a password manager instead of a file
 
 ```sh
-jat vault set                          # once per machine: which manager, which vault
-jat migrate send --transport vault
+jat migrate send --transport vault     # first time: sets up the manager as it goes
+jat vault set                          # or set it up (or change it) on its own
 jat migrate receive --transport vault [--key 7f3a]
 jat migrate inspect --key 7f3a
 ```
 
-- 1Password (`op`) and Bitwarden (`bw`) are supported. `jat vault set` picks
-  whichever CLI is installed, or `--manager 1password|bitwarden` when both
-  are. `--transport 1password` / `--transport bitwarden` also work, as
-  spellings of `vault` that must match what was set.
+- 1Password (`op`) and Bitwarden (`bw`) are supported. On a terminal, the
+  first send or receive walks through setup: pick the manager, say yes to
+  installing its CLI (`jat install bw` / `op`) if it is missing, sign in,
+  and carry on. Without a terminal nothing is asked or installed.
+- With one CLI installed that manager is used; `--manager 1password|bitwarden`
+  on `jat vault set` picks the other. `--transport 1password` /
+  `--transport bitwarden` also work, as spellings of `vault` that must match
+  what was set.
 - The bundle is the same bytes either way; the manager only carries it. In
   1Password it is a document titled `jat/migrate/<key>/<host>/<user>` and
   tagged `jat-migrate`; in Bitwarden it is the attachment on a secure note
@@ -251,7 +259,7 @@ jat migrate inspect --key 7f3a
   mark, and it cannot run `op item get`, `op read`, `bw get item` or
   `bw get password` at all.
 - Bitwarden has no desktop-app hand-off, so when its vault is locked jat runs
-  `bw unlock` for you: bw asks for your master password and jat keeps the
-  session key in memory for that one run. A `BW_SESSION` you exported
-  yourself is used as-is. Signing in (`bw login`) stays yours to do once.
+  `bw unlock` for you, or `bw login` when you are not signed in: bw does the
+  asking and jat keeps the session key in memory for that one run. A
+  `BW_SESSION` you exported yourself is used as-is.
 - `--key` matters only when more than one migration is waiting.

@@ -42,6 +42,10 @@ import (
 // for the master password, not jat — and keeps the key in memory for the
 // rest of the run, passing it as --session. It is never written, printed or
 // logged, and BW_SESSION set by the shell is used as-is when present.
+//
+// Signing in works the same way since 2026-12-10, when James asked for the
+// whole setup to run in one go: on a terminal jat runs `bw login --raw`, bw
+// asks for the email, password and any second factor, and jat keeps the key.
 type bitwarden struct{}
 
 // bwSession is the key for this run only. Empty means "whatever the
@@ -111,9 +115,8 @@ func bwState() (bwStatus, error) {
 }
 
 // Available needs an unlocked session. A shell-exported BW_SESSION is used
-// as found; otherwise, on a terminal, jat unlocks for this run (see the type
-// comment). Signing in is still the person's job: it may need 2FA, and it
-// is done once per machine, not once per run.
+// as found; otherwise, on a terminal, jat signs in or unlocks for this run
+// (see the type comment).
 func (bitwarden) Available() error {
 	// No LookPath here: bwExec does that, and a test with a stand-in bwExec
 	// must not depend on whether the machine running it has bw installed
@@ -129,23 +132,29 @@ func (bitwarden) Available() error {
 		if !stdinIsTerminal() {
 			return errors.New("Bitwarden is locked — run: export BW_SESSION=$(bw unlock --raw)")
 		}
-		return bwUnlockForThisRun()
+		return bwSessionForThisRun("unlock", "Bitwarden is locked — bw will ask for your master password (held for this run only).", bwUnlock)
+	case "unauthenticated":
+		if !stdinIsTerminal() {
+			return errors.New("not signed in to Bitwarden — run: bw login, then try again")
+		}
+		return bwSessionForThisRun("login", "Not signed in to Bitwarden — bw will ask for your email and master password.", bwLogin)
 	default:
-		return errors.New("not signed in to Bitwarden — run: bw login, then try again")
+		return fmt.Errorf("bw status reports %q, which jat does not understand", st.Status)
 	}
 }
 
-// bwUnlockForThisRun runs `bw unlock --raw` with the terminal attached, so
-// bw does its own prompting, and keeps only the key it prints.
-func bwUnlockForThisRun() error {
-	fmt.Fprintln(os.Stderr, "Bitwarden is locked — bw will ask for your master password (held for this run only).")
-	out, err := bwUnlock()
+// bwSessionForThisRun runs a bw command that prints a session key, with the
+// terminal attached so bw does its own prompting, and keeps only the key.
+func bwSessionForThisRun(verb, why string, run func() ([]byte, error)) error {
+	releasePickerScreen()
+	fmt.Fprintln(os.Stderr, why)
+	out, err := run()
 	if err != nil {
 		return err
 	}
 	key := strings.TrimSpace(string(out))
 	if key == "" {
-		return errors.New("bw unlock returned no session key")
+		return fmt.Errorf("bw %s returned no session key", verb)
 	}
 	bwSession = key
 	st, err := bwState()
@@ -154,19 +163,25 @@ func bwUnlockForThisRun() error {
 	}
 	if st.Status != "unlocked" {
 		bwSession = ""
-		return errors.New("bw unlock did not leave the vault unlocked")
+		return fmt.Errorf("bw %s did not leave the vault unlocked", verb)
 	}
 	return nil
 }
 
-// bwUnlock is the one bw call that is not through bwExec: the prompt needs
-// stdin and stderr to be the terminal, and --nointeraction would refuse it.
-var bwUnlock = func() ([]byte, error) {
-	cmd := exec.Command("bw", "unlock", "--raw")
+// bwUnlock and bwLogin are the bw calls not made through bwExec: the prompts
+// need stdin and stderr to be the terminal, and --nointeraction would refuse
+// them.
+var (
+	bwUnlock = func() ([]byte, error) { return bwPrompting("unlock") }
+	bwLogin  = func() ([]byte, error) { return bwPrompting("login") }
+)
+
+func bwPrompting(verb string) ([]byte, error) {
+	cmd := exec.Command("bw", verb, "--raw")
 	cmd.Stdin, cmd.Stderr = os.Stdin, os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("bw unlock: %w", err)
+		return nil, fmt.Errorf("bw %s: %w", verb, err)
 	}
 	return out, nil
 }

@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
@@ -139,7 +138,7 @@ func connectorNames() []string {
 func installedConnectors() []Connector {
 	var out []Connector
 	for _, c := range connectors {
-		if _, err := exec.LookPath(cliFor(c)); err == nil {
+		if _, err := lookPath(cliFor(c)); err == nil {
 			out = append(out, c)
 		}
 	}

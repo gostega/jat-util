@@ -153,7 +153,13 @@ func cleanupTargets(home, key string) (targets []cleanupTarget, vaultNote string
 	if err != nil || cfg.Vault == nil {
 		return targets, ""
 	}
-	c, vault, err := configuredVault()
+	// Listing backups never installs anything.
+	if known, err := connectorNamed(cfg.Vault.Manager); err == nil && stdinIsTerminal() {
+		if _, err := lookPath(cliFor(known)); err != nil {
+			return targets, "vault not checked: the " + cliFor(known) + " CLI is not installed"
+		}
+	}
+	c, vault, err := configuredVault("")
 	if err != nil {
 		return targets, "vault not checked: " + err.Error()
 	}

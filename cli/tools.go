@@ -89,10 +89,19 @@ var tools = map[string]Tool{
 		Docs:    "https://iterm2.com/downloads.html",
 	},
 	"bitwarden": {
-		Group:   "Apps",
-		App:     "Bitwarden",
-		Methods: map[string]string{"cask": "brew install --cask bitwarden", "manual": ""},
-		Docs:    "https://bitwarden.com/download/",
+		Group: "Apps",
+		// The desktop app. On Debian, the .deb from Bitwarden's GitHub releases,
+		// fetched through Bitwarden's own "latest" link: the repo's releases
+		// mix desktop, cli and browser tags, so GitHub's /latest is not this
+		// app, and the asset names change between releases.
+		Bin:   "bash",
+		Check: []string{"bash", "-c", "command -v bitwarden >/dev/null || [ -d /Applications/Bitwarden.app ]"},
+		Methods: map[string]string{
+			"cask":   "brew install --cask bitwarden",
+			"apt":    `d=$(mktemp -d) && chmod 755 "$d" && curl -fsSL -o "$d/bitwarden.deb" 'https://vault.bitwarden.com/download/?app=desktop&platform=linux&variant=deb' && sudo apt-get install -y "$d/bitwarden.deb"; rc=$?; rm -rf "$d"; exit $rc`,
+			"manual": "",
+		},
+		Docs: "https://bitwarden.com/download/",
 	},
 	"discord": {
 		Group:   "Apps",
@@ -203,6 +212,17 @@ var tools = map[string]Tool{
 		Methods: map[string]string{"brew": "brew install gh"},
 		Docs:    "https://cli.github.com",
 	},
+	"bw": {
+		Group: "CLI tools",
+		// Bitwarden's CLI, which jat vault and migrate use. Off a Mac it is the
+		// native binary from the cli-v* GitHub releases, through Bitwarden's
+		// "latest" link (x86_64 only: that link has no arm64 variant).
+		Methods: map[string]string{
+			"brew":       "brew install bitwarden-cli",
+			"curlscript": `d=$(mktemp -d) && curl -fsSL -o "$d/bw.zip" "https://vault.bitwarden.com/download/?app=cli&platform=$([ "$(uname -s)" = Darwin ] && echo macos || echo linux)" && unzip -o -q "$d/bw.zip" -d "$d" && mkdir -p "$HOME/.local/bin" && install -m 0755 "$d/bw" "$HOME/.local/bin/bw"; rc=$?; rm -rf "$d"; exit $rc`,
+		},
+		Docs: "https://bitwarden.com/help/cli/",
+	},
 	"op": {
 		Group:   "CLI tools",
 		Methods: map[string]string{"cask": "brew install --cask 1password-cli", "apt": "sudo apt-get install -y 1password-cli"},
@@ -294,7 +314,17 @@ var tools = map[string]Tool{
 		// cinnamon binary gates it; installed means it is in the enabled list.
 		Bin:     "cinnamon",
 		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-switching@gostega'"`},
-		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-mac-switching/main/install.sh | bash"},
-		Docs:    "https://github.com/gostega/cinnamon-mac-switching",
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- switching"},
+		Docs:    "https://github.com/gostega/cinnamon-macos",
+	},
+	"mac-like-text-keys": {
+		Group: "Other",
+		// A Cinnamon extension from the same repo, separate from the
+		// switching one so either can be had alone: Alt+Backspace deletes to
+		// the start of the line in any app, like Cmd+Backspace.
+		Bin:     "cinnamon",
+		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-text-keys@gostega'"`},
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- text-keys"},
+		Docs:    "https://github.com/gostega/cinnamon-macos",
 	},
 }
