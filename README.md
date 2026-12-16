@@ -62,7 +62,7 @@ jat install --all --dry-run  # the plan, in dependency order, running nothing (-
 
 - The menu has a tab per group (Apps, Package managers, CLI tools, Runtimes,
   Other) plus All; `tab`/`shift+tab` switch. Rows are drawn as the dependency
-  tree: casks and formulae under `homebrew`, runtimes under `mise`, npm tools
+  tree: casks and formulae under `homebrew`, runtimes under `fnm` or `mise`, npm tools
   under `node`. Ticking a tool ticks what it needs (shown in amber);
   unticking it lets go of anything nothing else needs.
 - Tools already on this machine are marked `installed`, greyed and left out
