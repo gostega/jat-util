@@ -23,7 +23,8 @@ func TestResolve(t *testing.T) {
 		{tool: "mise", profile: "macos", override: "curlscript", want: "curlscript"},
 		{tool: "gh", profile: "macos", override: "npm", wantErr: true}, // method the tool lacks
 		{tool: "gh", profile: "freebsd", wantErr: true},                // unknown profile
-		{tool: "ghostty", profile: "debian", wantErr: true},            // cask-only on a linux profile
+		{tool: "ghostty", profile: "debian", want: "apt"},              // the community .deb
+		{tool: "magnet", profile: "debian", wantErr: true},             // App Store only, so nothing on linux
 	}
 
 	for _, c := range cases {

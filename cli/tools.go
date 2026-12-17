@@ -122,10 +122,19 @@ var tools = map[string]Tool{
 		Docs:    "https://brave.com/download/",
 	},
 	"ghostty": {
-		Group:   "Apps",
-		App:     "Ghostty",
-		Methods: map[string]string{"cask": "brew install --cask ghostty"},
-		Docs:    "https://ghostty.org",
+		Group: "Apps",
+		// On Debian there is no official package: Ghostty's install docs point
+		// at the community ghostty-ubuntu .debs (trixie and forky), whose
+		// install.sh picks the .deb for this release and arch and installs it
+		// with apt-get. It downloads into the current directory, so it runs in
+		// a scratch one that apt's sandbox user can read.
+		Bin:   "bash",
+		Check: []string{"bash", "-c", "command -v ghostty >/dev/null || [ -d /Applications/Ghostty.app ]"},
+		Methods: map[string]string{
+			"cask": "brew install --cask ghostty",
+			"apt":  `d=$(mktemp -d) && chmod 755 "$d" && cd "$d" && bash -c "$(curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh)"; rc=$?; cd / && rm -rf "$d"; exit $rc`,
+		},
+		Docs: "https://ghostty.org/docs/install/binary",
 	},
 	"obsidian": {
 		Group:   "Apps",
