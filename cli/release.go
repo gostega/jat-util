@@ -19,11 +19,12 @@ func cmdRelease(args []string) error {
 	remote := fs.String("remote", "origin", "git remote to push the tag to")
 	yes := fs.Bool("yes", false, "skip the confirmation prompt")
 	repoFlag := fs.String("repo", "", "GitHub owner/name (default: read from the remote's URL)")
+	noChangelog := fs.Bool("no-changelog", false, "tag only: leave CHANGELOG.md alone")
 	fs.Parse(flagsFirst(fs, args))
 
 	bump := "patch"
 	if fs.NArg() > 1 {
-		return fmt.Errorf("usage: jat release [patch|minor|major] [--remote <name>] [--repo <owner/name>] [--yes]")
+		return fmt.Errorf("usage: jat release [patch|minor|major] [--remote <name>] [--repo <owner/name>] [--no-changelog] [--yes]")
 	}
 	if fs.NArg() == 1 {
 		bump = fs.Arg(0)
@@ -106,13 +107,39 @@ func cmdRelease(args []string) error {
 	}
 	fmt.Println()
 
-	if !*yes {
-		ok, err := confirm(fmt.Sprintf("Tag HEAD as %s and push to %s?", next, *remote))
-		if err != nil {
+	// The CHANGELOG section is drafted from the commit trailers, shown, and
+	// committed on main just before the tag, so main, the tag and the notes
+	// the tag carries go out in one push.
+	var cl *releaseNotes
+	if !*noChangelog {
+		if cl, err = draftReleaseNotes(next, current); err != nil {
 			return err
 		}
-		if !ok {
-			return fmt.Errorf("aborted")
+		if err := cl.settle(*yes); err != nil {
+			return err
+		}
+	}
+
+	if !*yes {
+		what := fmt.Sprintf("Tag HEAD as %s and push to %s?", next, *remote)
+		if cl != nil && cl.write {
+			what = fmt.Sprintf("Commit the %s section, tag it %s and push both to %s?", changelogFile, next, *remote)
+		}
+		for {
+			answer, err := ask(what, cl != nil && cl.write)
+			if err != nil {
+				return err
+			}
+			if answer == "e" {
+				if err := cl.edit(); err != nil {
+					return err
+				}
+				continue
+			}
+			if answer != "y" {
+				return fmt.Errorf("aborted")
+			}
+			break
 		}
 	}
 
@@ -120,19 +147,49 @@ func cmdRelease(args []string) error {
 	if _, err := git("rev-parse", "-q", "--verify", "refs/tags/"+next); err == nil {
 		return fmt.Errorf("tag %s already exists locally — the release list and your tags disagree; check `gh release list --repo %s`", next, repo)
 	}
-	if _, err := git("tag", "-a", next, "-m", "Release "+next); err != nil {
-		return err
+
+	// Undo whatever this run committed, so a failed release leaves main as it
+	// found it. The tree was clean on the way in, so --keep loses nothing.
+	committed := false
+	undo := func(cause error) error {
+		if !committed {
+			return cause
+		}
+		if _, err := git("reset", "--quiet", "--keep", "HEAD~1"); err != nil {
+			return fmt.Errorf("%w; and the %s commit could not be undone: %v", cause, changelogFile, err)
+		}
+		return fmt.Errorf("%w (the %s commit was undone)", cause, changelogFile)
 	}
-	if _, err := git("push", *remote, next); err != nil {
+
+	message := "Release " + next + "\n"
+	if cl != nil {
+		if cl.write {
+			if err := cl.commit(next, current); err != nil {
+				return err
+			}
+			committed = true
+		}
+		message = cl.tagMessage(next)
+	}
+	if err := annotatedTag(next, message); err != nil {
+		return undo(err)
+	}
+	// Atomic: main and the tag land together or not at all, so a tag never
+	// points at a CHANGELOG commit the remote does not have.
+	if _, err := git("push", "--atomic", *remote, "HEAD:refs/heads/"+branch, "refs/tags/"+next); err != nil {
 		// Roll the local tag back so a retry isn't blocked by a tag that exists
 		// here and nowhere else.
 		if _, delErr := git("tag", "-d", next); delErr != nil {
-			return fmt.Errorf("push failed (%w) and the local tag %s could not be removed: %v", err, next, delErr)
+			return undo(fmt.Errorf("push failed (%w) and the local tag %s could not be removed: %v", err, next, delErr))
 		}
-		return fmt.Errorf("push failed, local tag rolled back: %w", err)
+		return undo(fmt.Errorf("push failed, local tag rolled back: %w", err))
 	}
 
-	fmt.Printf("Released %s — the workflow builds and publishes the binaries.\n", next)
+	if committed {
+		fmt.Printf("Released %s, with its %s section — the workflow builds and publishes the binaries.\n", next, changelogFile)
+	} else {
+		fmt.Printf("Released %s — the workflow builds and publishes the binaries.\n", next)
+	}
 	return nil
 }
 
@@ -247,14 +304,32 @@ func commitsSince(tag string) ([]string, error) {
 	return strings.Split(out, "\n"), nil
 }
 
-func confirm(prompt string) (bool, error) {
-	fmt.Printf("%s [y/N] ", prompt)
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil {
-		return false, err
+// ask reads y, n or (when edit is offered) e. Anything else is no.
+func ask(prompt string, edit bool) (string, error) {
+	choices := "[y/N]"
+	if edit {
+		choices = "[y/N/e=edit]"
 	}
-	answer := strings.ToLower(strings.TrimSpace(line))
-	return answer == "y" || answer == "yes", nil
+	fmt.Printf("%s %s ", prompt, choices)
+	line, err := stdinReader.ReadString('\n')
+	if err != nil && line == "" {
+		return "", err
+	}
+	switch a := strings.ToLower(strings.TrimSpace(line)); {
+	case a == "y" || a == "yes":
+		return "y", nil
+	case edit && (a == "e" || a == "edit"):
+		return "e", nil
+	}
+	return "n", nil
+}
+
+// stdinReader is shared, so answers typed ahead are not lost between prompts.
+var stdinReader = bufio.NewReader(os.Stdin)
+
+func confirm(prompt string) (bool, error) {
+	a, err := ask(prompt, false)
+	return a == "y", err
 }
 
 func git(args ...string) (string, error) {

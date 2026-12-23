@@ -55,7 +55,19 @@ jobs:
           go build -ldflags "-X github.com/gostega/jat-util/cli.Version=${VERSION} -X github.com/gostega/jat-util/cli.Commit=${COMMIT}" \
             -o jat-${{ matrix.goos }}-${{ matrix.goarch }} .
 
+      # `jat release` writes the CHANGELOG.md section into the annotated tag:
+      # a "vX.Y.Z — date" line, a blank line, then the notes. They become the
+      # Release body. A tag with no notes (cut with --no-changelog, or before
+      # jat wrote them) falls back to GitHub's generated list.
+      - name: Notes from the tag
+        id: notes
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          git for-each-ref "refs/tags/$GITHUB_REF_NAME" --format='%(contents:body)' > notes.md
+          if grep -q '[^[:space:]]' notes.md; then echo generate=false >> "$GITHUB_OUTPUT"; else echo generate=true >> "$GITHUB_OUTPUT"; fi
+
       - uses: softprops/action-gh-release@v2
         with:
           files: jat-${{ matrix.goos }}-${{ matrix.goarch }}
-          generate_release_notes: true
+          body_path: notes.md
+          generate_release_notes: ${{ steps.notes.outputs.generate == 'true' }}
