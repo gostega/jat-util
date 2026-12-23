@@ -61,12 +61,16 @@ in CI. **Never let a test depend on which CLIs the machine has**: the
 Bitwarden and 1Password code is exercised through swappable `bwExec` /
 `opExec` (unit) or a stand-in binary on PATH (black-box), and a test that
 reached the real lookup passed here and failed in CI once already.
+**`go test ./test/...` can lie when cached**: TestMain builds the binary
+with `go build`, which the test cache cannot see, so after a change under
+`cli/` a plain `go test ./...` may report the black-box tests' last pass.
+`make test` runs them with `-count=1`; do the same by hand.
 
 ## Build, test, run
 
 ```sh
 make build      # bin/jat, version stamped from git describe
-make test       # go test ./...
+make test       # go test; the black-box tests always run uncached (-count=1)
 make vet
 make install    # copies into ~/.local/bin via rename, safe while jat is running
 ```

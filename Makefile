@@ -13,8 +13,12 @@ LDFLAGS := -X github.com/gostega/jat-util/cli.Version=$(VERSION) -X github.com/g
 build:
 	go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY_NAME) .
 
+# The black-box tests in test/ drive a binary their TestMain builds with
+# `go build`, which Go's test cache cannot see, so after a change under cli/
+# a cached run would report their last pass. -count=1 always runs them.
 test:
-	go test ./...
+	go test ./cli/...
+	go test -count=1 ./test/...
 
 vet:
 	go vet ./...
