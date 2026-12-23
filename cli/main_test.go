@@ -16,7 +16,8 @@ func TestResolve(t *testing.T) {
 		wantErr  bool
 	}{
 		{tool: "gh", profile: "macos", want: "brew"},
-		{tool: "node", profile: "macos", want: "mise"},         // mise outranks the brew formula
+		{tool: "node", profile: "macos", want: "fnm"}, // fnm outranks mise and the brew formula
+		{tool: "pnpm", profile: "macos", want: "mise"},
 		{tool: "vscode", profile: "macos", want: "cask"},       // vetoed from manual to cask
 		{tool: "pulumi", profile: "macos", want: "curlscript"}, // no brew entry, so the script wins
 		{tool: "nmap", profile: "debian", want: "apt"},
