@@ -342,3 +342,30 @@ func cmdChangelog(args []string) error {
 	warnMisplaced(d.Misplaced)
 	return nil
 }
+
+// addsFeatures reports whether a section lists anything under "### Added":
+// something a user can do that they could not before.
+func addsFeatures(section string) bool {
+	in := false
+	for _, l := range strings.Split(section, "\n") {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "### ") {
+			in = strings.EqualFold(strings.TrimSpace(strings.TrimPrefix(t, "###")), "Added")
+			continue
+		}
+		if in && strings.HasPrefix(t, "- ") {
+			return true
+		}
+	}
+	return false
+}
+
+// renameSection changes the version in a section's "## " heading only.
+func renameSection(section, from, to string) string {
+	heading, rest, _ := strings.Cut(section, "\n")
+	f := strings.Fields(heading)
+	if len(f) >= 2 && f[0] == "##" && f[1] == from {
+		heading = strings.Replace(heading, from, to, 1)
+	}
+	return heading + "\n" + rest
+}

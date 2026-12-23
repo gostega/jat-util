@@ -79,6 +79,15 @@ func (r *relRepo) jat(args ...string) (string, error) {
 	return string(out), err
 }
 
+// jatIn runs jat with stdin as given: piped, so not a terminal.
+func (r *relRepo) jatIn(stdin string, args ...string) (string, error) {
+	cmd := exec.Command(jat, args...)
+	cmd.Dir, cmd.Env = r.dir, r.env
+	cmd.Stdin = strings.NewReader(stdin)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
 const feat = "tools: add a widget\n\nChangelog: added\nUpgrade: nothing to do\nCo-Authored-By: t <t@example.com>"
 const fix = "tools: fix the thing\n\nChangelog: fixed\nRelease-Note: The thing works again.\nUpgrade: nothing to do"
 
@@ -187,7 +196,7 @@ func TestReleaseEditsGapsOnATerminal(t *testing.T) {
 	editor := filepath.Join(r.home, "editor")
 	writeFiles(t, r.home, map[string]string{"editor": "#!/bin/sh\n" +
 		`v=$(head -n 1 "$1")` + "\n" +
-		`printf '%s\n\n### Added\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"})
+		`printf '%s\n\n### Fixed\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"})
 	os.Chmod(editor, 0o755)
 	cmd := exec.Command(jat, "release", "patch", "--repo", "o/r")
 	cmd.Dir, cmd.Env = r.dir, append(r.env, "EDITOR="+editor)
@@ -236,4 +245,55 @@ func TestReleaseEditsGapsOnATerminal(t *testing.T) {
 	if cl := r.remoteGit("show", "main:CHANGELOG.md"); !strings.Contains(cl, "- Written by hand.") || strings.Contains(cl, "TODO(jat)") {
 		t.Errorf("CHANGELOG.md:\n%s", cl)
 	}
+}
+
+// A patch release whose notes add a feature is the wrong number: asked, it
+// becomes the minor; with --yes it stays a patch, with a warning.
+func TestReleasePatchWithAFeatureOffersMinor(t *testing.T) {
+	t.Run("accept", func(t *testing.T) {
+		r := newRelRepo(t, "", feat)
+		out, err := r.jatIn("\ny\n", "release", "patch", "--repo", "o/r") // Enter takes the default
+		if err != nil {
+			t.Fatalf("release: %v\n%s", err, out)
+		}
+		if !strings.Contains(out, "semver makes it v0.2.0, not the patch v0.1.1") {
+			t.Errorf("no offer:\n%s", out)
+		}
+		if r.git(r.dir, "tag", "-l", "v0.2.0") == "" || r.git(r.dir, "tag", "-l", "v0.1.1") != "" {
+			t.Errorf("want v0.2.0 and no v0.1.1:\n%s", out)
+		}
+		if cl := r.remoteGit("show", "main:CHANGELOG.md"); !strings.Contains(cl, "## v0.2.0 — ") || strings.Contains(cl, "v0.1.1") {
+			t.Errorf("the section was not renamed:\n%s", cl)
+		}
+		if got := r.remoteGit("log", "-1", "--format=%s", "main"); got != "CHANGELOG: cut v0.2.0" {
+			t.Errorf("commit subject %q", got)
+		}
+	})
+	t.Run("decline", func(t *testing.T) {
+		r := newRelRepo(t, "", feat)
+		out, err := r.jatIn("n\ny\n", "release", "patch", "--repo", "o/r")
+		if err != nil {
+			t.Fatalf("release: %v\n%s", err, out)
+		}
+		if r.git(r.dir, "tag", "-l", "v0.1.1") == "" {
+			t.Errorf("declining keeps the patch:\n%s", out)
+		}
+	})
+	t.Run("yes", func(t *testing.T) {
+		r := newRelRepo(t, "", feat)
+		out, err := r.jat("release", "patch", "--yes", "--repo", "o/r")
+		if err != nil {
+			t.Fatalf("release: %v\n%s", err, out)
+		}
+		if !strings.Contains(out, "warning: the notes have an \"Added\" section") || r.git(r.dir, "tag", "-l", "v0.1.1") == "" {
+			t.Errorf("--yes warns and keeps the patch:\n%s", out)
+		}
+	})
+	t.Run("a fix is not asked about", func(t *testing.T) {
+		r := newRelRepo(t, "", fix)
+		out, err := r.jatIn("y\n", "release", "patch", "--repo", "o/r")
+		if err != nil || strings.Contains(out, "semver makes it") || r.git(r.dir, "tag", "-l", "v0.1.1") == "" {
+			t.Errorf("a fix-only patch: %v\n%s", err, out)
+		}
+	})
 }
