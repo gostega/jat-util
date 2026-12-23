@@ -313,3 +313,21 @@ func TestTemplateEditJourney(t *testing.T) {
 		t.Errorf("template.json = %s", got)
 	}
 }
+
+// The link can be pasted instead of typed as an argument, which keeps it out
+// of shell history. A paste arrives as one burst.
+func TestReceivePastedSendLink(t *testing.T) {
+	bin, home := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(bin, "bw"), []byte("#!/bin/sh\necho \"$4\" > \"$HOME/asked\"\nexit 1\n"), 0o755)
+	s := startTUIPath(t, home, bin+":"+os.Getenv("PATH"), 100, 30, "migrate", "receive")
+	s.key(down)
+	s.key(down)
+	if v := plain(s.key(enter)); !strings.Contains(v, "Paste the Send link") {
+		t.Fatalf("no prompt:\n%s", v)
+	}
+	s.key("https://send.bitwarden.com/#abc/key")
+	s.key(enter)
+	if got := readFile(t, filepath.Join(home, "asked")); got != "https://send.bitwarden.com/#abc/key\n" {
+		t.Errorf("bw was given %q", got)
+	}
+}
