@@ -186,6 +186,25 @@ func bwPrompting(verb string) ([]byte, error) {
 	return out, nil
 }
 
+// bwReceive downloads what a Bitwarden Send link holds to dest. It is not on
+// bwAllowed because it is not a vault read: the link is something the person
+// was given, and bw needs no account, sign-in or session for it (2026-12-23:
+// signed out, `bw receive` reaches the server where `bw list` refuses). On a
+// terminal bw asks for a Send's own password itself. A text Send is printed
+// rather than saved, and may be anything, so stdout is dropped.
+var bwReceive = func(link, dest string) error {
+	cmd := exec.Command("bw", "receive", "--output", dest, link)
+	cmd.Stdin, cmd.Stderr = os.Stdin, os.Stderr
+	if !stdinIsTerminal() {
+		cmd.Args = append(cmd.Args, "--nointeraction")
+	}
+	if err := cmd.Run(); err != nil {
+		fmt.Fprintln(os.Stderr) // bw ends its message without a newline
+		return errors.New("bw could not download that link: it may have expired, been deleted or been used up")
+	}
+	return nil
+}
+
 // Vaults is the one vault an account has. Its id is the user id, which is
 // what organization-owned items will fail to match.
 func (b bitwarden) Vaults() ([]VaultRef, error) {

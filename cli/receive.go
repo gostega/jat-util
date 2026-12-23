@@ -367,7 +367,7 @@ func migrateReceive(args []string) error {
 	}
 
 	if fs_.NArg() > 1 {
-		return fmt.Errorf("usage: jat migrate receive [<bundle.tar.gz> | --transport vault [--key <key>] | --template <name>] [--all] [--show]")
+		return fmt.Errorf("usage: jat migrate receive [<bundle.tar.gz> | <bitwarden-send-link> | --transport vault [--key <key>] | --template <name>] [--all] [--show]")
 	}
 	// A key only means something to the vault, so it says how the bundle travelled.
 	if *key != "" && *transport == "" && fs_.NArg() == 0 {
@@ -376,6 +376,14 @@ func migrateReceive(args []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
+	}
+
+	link := ""
+	if isLink(fs_.Arg(0)) {
+		if *transport != "" || *key != "" {
+			return fmt.Errorf("a Send link is its own source — drop --transport and --key")
+		}
+		link, *transport = fs_.Arg(0), "file"
 	}
 
 	// A bundle path on the command line already says how it travelled.
@@ -390,6 +398,7 @@ func migrateReceive(args []string) error {
 			[]PickRow{
 				{ID: "file", Label: "File", Note: "a bundle on disk — here, or in ~/Downloads"},
 				{ID: "vault", Label: "Password manager", Note: "1Password or Bitwarden, from your private vault"},
+				{ID: "send", Label: "Bitwarden Send link", Note: "paste the link; no account or sign-in needed"},
 			})
 		if err != nil {
 			return err
@@ -400,12 +409,37 @@ func migrateReceive(args []string) error {
 			return nil
 		}
 		*transport = choice
+		if choice == "send" {
+			*transport = "file"
+			link, ok, err = runPrompt("Paste the Send link", "jat hands it to bw and does not keep it", "", func(s string) error {
+				if !isLink(s) {
+					return fmt.Errorf("a Send link starts with https://")
+				}
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+			if !ok {
+				releasePickerScreen()
+				fmt.Fprintln(os.Stderr, "Cancelled.")
+				return nil
+			}
+		}
 	}
 	manager := managerNamed(*transport)
 	if *transport, err = normaliseTransport(*transport); err != nil {
 		return err
 	}
 	bundlePath := fs_.Arg(0)
+	if link != "" {
+		path, cleanup, err := bundleFromSend(link)
+		if err != nil {
+			return err
+		}
+		defer cleanup()
+		bundlePath = path
+	}
 	if *transport == "vault" {
 		if bundlePath != "" {
 			return fmt.Errorf("a bundle path and --transport vault are two different sources — pick one")
@@ -507,6 +541,37 @@ func migrateReceive(args []string) error {
 			backupSuffix(man.Key), backupKey(man.Key))
 	}
 	return nil
+}
+
+func isLink(s string) bool { return strings.HasPrefix(s, "https://") }
+
+// bundleFromSend downloads the bundle behind a Bitwarden Send link. The link
+// carries its own decryption key, so it is never printed, logged or saved.
+// What comes back is as untrusted as any bundle and gets the same checks.
+func bundleFromSend(link string) (string, func(), error) {
+	if err := ensureCLI(bitwarden{}); err != nil {
+		return "", nil, err
+	}
+	if _, err := lookPath("bw"); err != nil {
+		return "", nil, notInstalled("bw", "bw")
+	}
+	releasePickerScreen() // bw may ask for the Send's password
+	fmt.Fprintln(os.Stderr, "Downloading from Bitwarden Send…")
+	dir, err := os.MkdirTemp("", "jat-receive-")
+	if err != nil {
+		return "", nil, err
+	}
+	cleanup := func() { os.RemoveAll(dir) }
+	dest := filepath.Join(dir, "send.tar.gz")
+	if err := bwReceive(link, dest); err != nil {
+		cleanup()
+		return "", nil, err
+	}
+	if _, err := walkBundle(dest, func(string, *tar.Header, io.Reader) error { return nil }); err != nil {
+		cleanup()
+		return "", nil, errors.New("that link does not hold a jat bundle: nothing was changed")
+	}
+	return dest, cleanup, nil
 }
 
 // bundleFromVault is the vault transport's whole job on receive: put the same

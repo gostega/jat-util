@@ -352,3 +352,56 @@ func TestInstallAllDryRunIsAPlanOnly(t *testing.T) {
 		t.Errorf("bare install without a terminal: %v\n%s", err, out)
 	}
 }
+
+// A bundle straight from a Bitwarden Send. bw is a stand-in: "receive" copies
+// the file named by FAKE_SEND to --output, and anything else fails, since
+// this path must need no sign-in.
+func TestReceiveFromASendLink(t *testing.T) {
+	const link = "https://send.bitwarden.com/#abc123/s3cretkey"
+	from := oldHome(t)
+	b := filepath.Join(t.TempDir(), "b.tar.gz")
+	if out, err := run(t, from, nil, "migrate", "send", "--transport", "file", "--out", b, "--all"); err != nil {
+		t.Fatalf("send: %v\n%s", err, out)
+	}
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "bw"), []byte(`#!/bin/sh
+[ "$1 $2 $4" = "receive --output `+link+`" ] || { echo "unexpected: $1" >&2; exit 1; }
+[ -n "$FAKE_SEND" ] || { printf 'Not found.' >&2; exit 1; }
+cp "$FAKE_SEND" "$3"
+`), 0o755)
+	path := "PATH=" + bin + ":" + os.Getenv("PATH")
+
+	home := t.TempDir()
+	out, err := run(t, home, []string{path, "FAKE_SEND=" + b}, "migrate", "receive", link, "--all")
+	if err != nil {
+		t.Fatalf("receive: %v\n%s", err, out)
+	}
+	if readFile(t, filepath.Join(home, ".zshrc")) != readFile(t, filepath.Join(from, ".zshrc")) {
+		t.Error(".zshrc did not arrive")
+	}
+	if strings.Contains(out, "s3cretkey") {
+		t.Errorf("the link was printed:\n%s", out)
+	}
+
+	junk := filepath.Join(t.TempDir(), "junk")
+	os.WriteFile(junk, []byte("not a bundle"), 0o644)
+	for name, c := range map[string]struct {
+		env  []string
+		args []string
+		want string
+	}{
+		"gone":            {[]string{path}, []string{link}, "could not download"},
+		"not a bundle":    {[]string{path, "FAKE_SEND=" + junk}, []string{link}, "does not hold a jat bundle"},
+		"two sources":     {[]string{path}, []string{link, "--key", "7f3a"}, "its own source"},
+		"no bw installed": {[]string{"PATH=" + t.TempDir()}, []string{link}, "jat install bw"},
+	} {
+		h := t.TempDir()
+		out, err := run(t, h, c.env, append([]string{"migrate", "receive", "--all"}, c.args...)...)
+		if err == nil || !strings.Contains(out, c.want) || strings.Contains(out, "s3cretkey") {
+			t.Errorf("%s: err %v, want %q\n%s", name, err, c.want, out)
+		}
+		if e, _ := os.ReadDir(h); len(e) != 0 {
+			t.Errorf("%s: something was written", name)
+		}
+	}
+}

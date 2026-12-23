@@ -177,6 +177,7 @@ jat migrate inspect jat-migrate-7f3a.tar.gz [--files]
 
 # new machine: see what it would do here, then apply what you tick
 jat migrate receive jat-migrate-7f3a.tar.gz [--show] [--all]
+jat migrate receive '<bitwarden-send-link>'   # or straight from a Send
 ```
 
 - Only paths named in `configs.go` travel. Secrets (keys, tokens) are left out
@@ -196,6 +197,13 @@ jat migrate receive jat-migrate-7f3a.tar.gz [--show] [--all]
   (shell, INI/gitconfig, TOML, JSON, YAML, ssh_config, key = value).
   Diffs stay red/green only.
 - `inspect` never prints file contents.
+- **Through a Bitwarden Send:** upload the bundle as a file Send from the
+  browser extension or web vault (file Sends need Premium), then give `receive`
+  the link on the new machine. That machine needs the `bw` tool, which jat
+  offers to install, but no account, sign-in or master password. Quote the
+  link, as it contains a `#`; to keep it out of your shell history, run plain
+  `jat migrate receive` and paste it when asked. If the Send has a password,
+  `bw` asks for it. jat never prints or saves the link.
 - A file `receive` overwrites is kept beside it as `<name>.pre-jat-<key>`.
   `jat migrate cleanup` opens a menu of everything that can be tidied — those
   backups, and migrations still sitting in your password manager — shows

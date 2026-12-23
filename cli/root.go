@@ -116,8 +116,9 @@ func usage() {
                                      pick config and bundle it for another machine
   jat migrate send --to-template <name|dir> [--all] [--show]
                                      save the chosen config as a template (never secrets)
-  jat migrate receive [<bundle> | --transport vault [--key <key>] | --template <name|dir>] [--all] [--show]
-                                     apply a bundle or template: absent / identical / differs per item
+  jat migrate receive [<bundle> | <send-link> | --transport vault [--key <key>] | --template <name|dir>] [--all] [--show]
+                                     apply a bundle or template: absent / identical / differs per item;
+                                     a Bitwarden Send link needs no account here
   jat migrate inspect <bundle> | --key <key> [--files]
                                      what a bundle holds, without applying it
   jat migrate cleanup [<key>] [--show] [--yes]
