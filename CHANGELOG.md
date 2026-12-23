@@ -5,6 +5,14 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.9.1 — 2026-12-23
+
+### Added
+
+- `jat release` now writes the release's CHANGELOG.md section from commit trailers, commits it on main and pushes it with the tag, and the GitHub Release uses the same notes; `jat changelog` previews it.
+
+Upgrade: nothing to do
+
 ## v0.9.0 — 2026-12-23
 
 ### Added
