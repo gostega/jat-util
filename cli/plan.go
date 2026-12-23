@@ -150,6 +150,7 @@ type planStep struct {
 	Cmd     string
 	Docs    string
 	Skip    string // non-empty: why it will not run ("already installed")
+	NoWay   bool   // it is not here, and jat cannot install it on this system
 	Manual  bool
 	Because string // "needed by X" for a dependency that was added
 }
@@ -175,8 +176,9 @@ func buildPlan(tbl map[string]Tool, chosen []string, profile string) ([]planStep
 				}
 			}
 		}
+		st.NoWay = err != nil
 		if installed(tbl, n) {
-			st.Skip = "already installed"
+			st.Skip, st.NoWay = "already installed", false
 		}
 		if st.Skip != "" {
 			st.Manual = false
@@ -191,6 +193,8 @@ func printPlan(steps []planStep, profile string) {
 	fmt.Printf("install %d tool(s) on %s, in dependency order:\n", len(steps), profile)
 	for _, st := range steps {
 		switch {
+		case st.NoWay:
+			fmt.Printf("  %-3s %-14s %s\n", "✗", st.Name, st.Skip)
 		case st.Skip != "":
 			fmt.Printf("  %-3s %-14s %s\n", "✔", st.Name, st.Skip)
 		case st.Manual:
@@ -215,6 +219,11 @@ func runPlan(tbl map[string]Tool, steps []planStep, profile string) error {
 	fmt.Printf("installing on %s:\n", profile)
 	for _, st := range steps {
 		switch {
+		case st.NoWay:
+			failed[st.Name] = true
+			bad++
+			fmt.Printf("  ✗ %-14s %s\n", st.Name, st.Skip)
+			continue
 		case st.Skip != "":
 			skipped++
 			fmt.Printf("  ✔ %-14s %s\n", st.Name, st.Skip)
