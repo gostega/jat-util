@@ -44,6 +44,7 @@ stand-in `op` in `test/testdata/`).
 | `bitwarden.go` | the Bitwarden connector (`bw`) and its allowlist |
 | `vault.go` | `jat vault set`, and the manager-neutral list/fetch/store flow |
 | `picker.go` | the Bubble Tea multi/single-select picker used by migrate, with its preview pane |
+| `ghostty.go` | which config files Ghostty reads and which one wins; where its macOS-only files land elsewhere |
 | `highlight.go` | small per-format tokenizers for syntax colour in the pane; no library by design |
 | `preview.go` | what the pane shows: diffs, file heads, trees — and never a Secret item's contents |
 | `mac.go` | `jat mac`: macOS housekeeping (`dock-clean`, `default`), its commands through swappable `macExec` |

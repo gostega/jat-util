@@ -132,7 +132,7 @@ func walkBundle(bundlePath string, fn func(rel string, hdr *tar.Header, r io.Rea
 func readBundle(bundlePath, home string) (Manifest, []*bundleItem, error) {
 	var files []*bundleFile
 	seen := map[string]*bundleFile{}
-	man, err := walkBundle(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
+	man, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
 		h := sha256.New()
 		if _, err := io.Copy(h, r); err != nil {
 			return err
@@ -304,7 +304,7 @@ func describeCounts(it *bundleItem) string {
 // prints exactly the lines a real run would and touches nothing.
 func applyBundle(bundlePath, home, key string, want map[string]string, dry bool, out io.Writer) (int, error) {
 	written := 0
-	_, err := walkBundle(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
+	_, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
 		state, ok := want[rel]
 		if !ok {
 			return nil
@@ -467,6 +467,9 @@ func migrateReceive(args []string) error {
 		fmt.Printf("  %-10s %-16s %s\n", it.State(), it.Name, describeCounts(it))
 		if it.State() == stateIdentical {
 			identical++
+		}
+		for _, n := range ghosttyNotes(home, it) {
+			fmt.Println("             note: " + n)
 		}
 	}
 

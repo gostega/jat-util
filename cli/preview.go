@@ -334,7 +334,7 @@ func bundleBodies(bundlePath string, rels []string) (map[string]fileBody, error)
 		want[r] = true
 	}
 	out := map[string]fileBody{}
-	_, err := walkBundle(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
+	_, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
 		if want[rel] {
 			out[rel] = readCapped(r, hdr.Size)
 		}
@@ -374,6 +374,9 @@ func receivePreview(bundlePath, home string, it *bundleItem, hideSecretNames boo
 	}
 	bodies, err := bundleBodies(bundlePath, rels)
 	p := Preview{Title: it.Name + "  · what would change here"}
+	for _, n := range ghosttyNotes(home, it) {
+		p.Lines = append(p.Lines, pl('!', n))
+	}
 	if err != nil {
 		p.Lines = append(p.Lines, pl('!', "could not read the bundle: "+err.Error()))
 		return p

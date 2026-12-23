@@ -769,18 +769,6 @@ func stepMisfit(a templateAction, profiles []string, tbl map[string]Tool) string
 	return ""
 }
 
-// twinName is the other name Ghostty reads its config from. With both there,
-// config.ghostty wins, so a second file can be ignored without a word.
-func twinName(rel string) string {
-	switch rel {
-	case ".config/ghostty/config":
-		return ".config/ghostty/config.ghostty"
-	case ".config/ghostty/config.ghostty":
-		return ".config/ghostty/config"
-	}
-	return ""
-}
-
 // ---- checking and saving -------------------------------------------------------
 
 // materialise writes a side as an ordinary template under dir, links

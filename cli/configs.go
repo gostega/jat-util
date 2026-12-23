@@ -37,7 +37,9 @@ var configs = map[string]ConfigItem{
 		Desc:  "iTerm2 dynamic profiles (key maps, colours, fonts)",
 	},
 	"ghostty": {
-		Paths: []string{".config/ghostty"},
+		// Two named files from Application Support, not the folder: macOS
+		// apps keep caches and state there too. Themes live in ~/.config.
+		Paths: []string{".config/ghostty", ghosttyAppSupport + "config", ghosttyAppSupport + "config.ghostty"},
 		Desc:  "Ghostty terminal config",
 	},
 	"karabiner": {

@@ -244,8 +244,8 @@ func (m *editModel) advise(op tplOp, from int, rows []tplRow) {
 		note := ""
 		switch r.kind {
 		case rowFile:
-			if _, both := dst.files[twinName(r.key)]; both {
-				note = dst.name + " now has both Ghostty config names; settings in config.ghostty win"
+			if winner, both := ghosttyRival(r.key, dst.files); both {
+				note = dst.name + " now has two Ghostty configs; where both set the same thing, " + winner + " wins"
 			}
 			for _, item := range coveringItems(r.key) {
 				w, limited := m.side[from].spec.When[item]
@@ -894,8 +894,12 @@ func (m *editModel) machineSide(s tplSide, add func(...PreviewLine)) error {
 		add(dim("  skipped    " + sk))
 	}
 	origin := map[string]string{}
+	var rels []string
 	for _, f := range lt.Files {
-		origin[f.Rel] = f.From
+		rels = append(rels, f.Rel)
+	}
+	for _, f := range lt.Files {
+		origin[landingPath(f.Rel, rels, hostOS)] = f.From
 	}
 	for _, it := range items {
 		var srcs []string
@@ -907,11 +911,6 @@ func (m *editModel) machineSide(s tplSide, add func(...PreviewLine)) error {
 			kind = '.'
 		}
 		add(pl(kind, fmt.Sprintf("  %-10s %s  %s", it.State(), it.Name, describeCounts(it))+from(srcs...)))
-	}
-	if _, has := origin[".config/ghostty/config"]; has {
-		if _, err := os.Stat(filepath.Join(m.home, ".config/ghostty/config.ghostty")); err == nil {
-			add(pl('!', "  Ghostty also reads the config.ghostty already here, and its settings win over this one's"))
-		}
 	}
 	for _, it := range items {
 		if it.State() != stateIdentical {
