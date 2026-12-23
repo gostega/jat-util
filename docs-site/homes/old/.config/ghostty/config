@@ -1,0 +1,4 @@
+font-family = JetBrains Mono
+font-size = 14
+theme = nord
+copy-on-select = clipboard

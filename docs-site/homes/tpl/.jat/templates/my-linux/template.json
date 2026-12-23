@@ -1,0 +1,7 @@
+{
+  "description": "my Linux desktop",
+  "profiles": ["debian"],
+  "actions": [
+    {"do": "install", "tool": "gh"}
+  ]
+}

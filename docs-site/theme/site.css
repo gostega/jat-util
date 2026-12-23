@@ -1,0 +1,149 @@
+*{box-sizing:border-box}body{margin:0}:root{--ground:#eceef1;--surface:#f7f8fa;--ink:#15181d;--ink-2:#3c424c;--ink-3:#6b7280;--rule:#c5cad2;--rule-soft:#d9dde3;
+--accent:#a81f78;--sel:#a81f78;--ok:#1d7a3a;--warn:#8a6300;--bad:#b3261e;
+--font-body:"IBM Plex Sans",system-ui,sans-serif;--font-ui:"IBM Plex Sans",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+--t-bg:#14161a;--t-fg:#c9ccd1;--t-dim:#7a808c;--t-off:#949494;--t-on:#e6e6e6;--t-m:#ff87d7;--t-g:#6fdc7a;--t-y:#ffd75f;--t-r:#ff6b6b;--t-rule:#30343c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#101216;--surface:#181b21;--ink:#e7e9ee;--ink-2:#bfc4cd;--ink-3:#8a909b;--rule:#343944;--rule-soft:#262a32;
+--accent:#ff87d7;--sel:#ff87d7;--ok:#6fdc7a;--warn:#ffd75f;--bad:#ff6b6b;--t-bg:#0b0c0f}}
+:root[data-theme="dark"]{--ground:#101216;--surface:#181b21;--ink:#e7e9ee;--ink-2:#bfc4cd;--ink-3:#8a909b;--rule:#343944;--rule-soft:#262a32;
+--accent:#ff87d7;--sel:#ff87d7;--ok:#6fdc7a;--warn:#ffd75f;--bad:#ff6b6b;--t-bg:#0b0c0f}
+body{background:var(--ground);color:var(--ink);font-family:var(--font-body);font-size:15.5px;line-height:1.55}
+.wrap{max-width:1480px;margin:0 auto;padding-inline:20px;padding-block:32px 96px}
+h1{font-size:30px;line-height:1.15;margin:0 0 10px;text-wrap:balance;font-weight:600}
+h2{font-size:21px;margin:56px 0 6px;font-weight:600;text-wrap:balance}
+h3{font-size:16px;margin:0;font-weight:600}
+.lede{max-width:68ch;color:var(--ink-2);margin:0 0 8px}
+code{font-family:var(--font-mono);font-size:.86em;background:var(--rule-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.figrow{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 28px;margin:0 0 44px;align-items:start}
+@media (min-width:1620px){.figrow{grid-template-columns:max-content 290px}}
+.notes{max-width:840px}
+@media (min-width:700px) and (max-width:1619px){.figrow .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}}
+.fig{margin:0;min-width:0}
+figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
+.figname{font-family:var(--font-mono);font-weight:700;font-size:13px;color:var(--accent)}
+.figmeta{font-family:var(--font-mono);font-size:11px;color:var(--ink-3);flex:1 1 auto}
+.enlarge,.closebtn{font:500 12.5px var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:4px 10px;cursor:pointer}
+.enlarge:focus-visible,.closebtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.term-scroll{overflow-x:auto;border-radius:6px;background:var(--t-bg);border:1px solid var(--t-rule)}
+.term{font-family:var(--font-mono);font-size:12px;line-height:1.55;color:var(--t-fg);padding:14px 16px;width:calc(var(--cols)*1ch + 32px);box-sizing:border-box}
+.term pre{margin:0;font:inherit;white-space:pre}
+font:700 11px/1 var(--font-body);vertical-align:middle;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none;user-select:none}
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.notes li{display:flex;gap:10px;align-items:flex-start}
+.notes p{margin:0;font-size:14px;color:var(--ink-2);max-width:64ch}
+table{border-collapse:collapse;font-size:14px;min-width:560px;max-width:90ch}
+th,td{text-align:left;padding:8px 16px 8px 0;border-bottom:1px solid var(--rule-soft);vertical-align:top;color:var(--ink-2)}
+th{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:400}
+dialog{border:1px solid var(--rule);border-radius:8px;background:var(--ground);color:var(--ink);padding:16px;max-width:96vw;max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog .term{font-size:15px}
+.closebtn{margin-bottom:10px}
+.try{background:var(--t-bg);color:var(--t-on);border-radius:6px;padding:14px 16px;font:14px/1.6 var(--font-mono);overflow-x:auto;margin:14px 0;max-width:78ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.wrap{padding-inline:20px}h2{margin-top:48px}
+.doc .fig{width:fit-content;max-width:100%}.pg+.pg{margin-top:72px;border-top:1px solid var(--rule);padding-top:24px}
+*{min-width:0}a{color:var(--accent)}
+.term{position:relative;line-height:1.5}
+.term i{display:inline-block;overflow:hidden;font-style:normal;height:1.5em;vertical-align:top}
+.notes a.pin,.pin.on b{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;border-radius:50%;font:700 11px/1 var(--font-body)}
+.pin.on{position:absolute;margin:14px 0 0 16px;line-height:1;scroll-margin:120px}
+.pin.on b{background:#fff;color:#14161a;border:2px solid #ff87d7}
+.pin.on:target b{outline:3px solid #ff87d7;outline-offset:3px}
+/* The small circle is the whole link, so its touch area is wider than it looks. */
+.notes a.pin{position:relative;margin-top:2px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);text-decoration:none}
+.notes a.pin::after{content:"";position:absolute;inset:-13px}
+.notes li{min-height:32px}
+.site{display:flex;gap:4px 22px;align-items:center;overflow-x:auto;border-bottom:1px solid var(--rule);margin-bottom:28px}
+.site a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-decoration:none}
+.site a:hover{color:var(--ink)}.site a:first-child{font-weight:600;color:var(--ink)}
+.site a[aria-current]{color:var(--accent);font-weight:600}
+footer{margin-top:64px;border-top:1px solid var(--rule);padding-top:16px;font-size:13.5px;color:var(--ink-3)}
+
+  /* Layout. The rail is a real column on desktop and folds away below it. */
+  .page-with-rail{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:0 44px;
+    align-items:start;
+  }
+  @media (min-width:960px){
+    .page-with-rail:has(.toc[data-shown]){ grid-template-columns:196px minmax(0,1fr); }
+  }
+
+  .toc{ display:none; }
+  .toc[data-shown]{ display:block; }
+
+  @media (min-width:960px){
+    .toc[data-shown]{
+      position:sticky;
+      top:28px;
+      max-height:calc(100vh - 56px);
+      overflow-y:auto;
+      overscroll-behavior:contain;
+    }
+    .toc summary{ display:none; }
+    .toc .toc-label{ display:block; }
+  }
+
+  .toc-label{
+    display:none;
+    font-family:var(--font-mono,ui-monospace,monospace);
+    font-size:10.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-3,#787f88);
+    margin:0 0 14px 17px;
+  }
+
+  /* The hairline the items hang off. Each item's active bar overlays it. */
+  .toc ul{
+    list-style:none;
+    margin:0;
+    padding:0;
+    border-left:1px solid var(--rule,#c9c6bc);
+  }
+  .toc li{ margin:0; }
+
+  .toc a{
+    position:relative;
+    display:block;
+    padding:9px 10px 9px 16px;
+    margin-left:-1px;
+    border-left:2px solid transparent;
+    font-family:var(--font-ui,var(--font-body,system-ui),sans-serif);
+    font-size:13.5px;
+    line-height:1.35;
+    color:var(--ink-3,#787f88);
+    text-decoration:none;
+    transition:color .15s ease, border-color .15s ease;
+  }
+  .toc a:hover{ color:var(--ink,#191d24); }
+  .toc a:focus-visible{
+    outline:2px solid var(--sel,#28405e);
+    outline-offset:-2px;
+    border-radius:2px;
+  }
+  .toc a[aria-current="true"]{
+    color:var(--ink,#191d24);
+    font-weight:600;
+    border-left-color:var(--accent,var(--cited,#1f5f5a));
+  }
+  /* Nested headings sit in from their parent. */
+  .toc a[data-depth="3"]{ padding-left:28px; font-size:12.5px; }
+
+  /* Narrow screens: a closed disclosure above the content, not a column. */
+  .toc summary{
+    cursor:pointer;
+    font-family:var(--font-mono,ui-monospace,monospace);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-3,#787f88);
+    padding:10px 0;
+    border-bottom:1px solid var(--rule-soft,#dcd9d1);
+    margin-bottom:8px;
+  }
+  .toc summary::marker{ color:var(--ink-3,#787f88); }
+
+  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } }
+  /* Anchor targets clear the sticky top rather than hiding under it. */
+  .page-with-rail :is(h2,h3)[id]{ scroll-margin-top:24px; }

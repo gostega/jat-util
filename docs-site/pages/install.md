@@ -1,0 +1,40 @@
+# Install your tools
+
+> Pick tools from a menu. jat knows how each one is installed on your system.
+
+Run `jat install` for the menu.
+
+```scene choosing-tools
+home: new
+run: jat install
+size: 120x32
+keys: down down down down down down down down down down down down down down space
+@ 3 of 41 selected | One press of `space`, three tools ticked: backlog.md needs node, and node needs fnm.
+@ Runtimes 3 Other 5 | Tools are in groups. `tab` moves between them, and typing filters the list.
+@ awscli no install method on debian | jat knows this tool, but not how to install it on this system.
+@ bash installed | Already here. This is checked each time, not remembered.
+@ npm install -g backlog.md | The command it will run. The branches on the left show what each tool needs.
+@ enter confirm · esc/ctrl+c cancel | `enter` starts straight away, printing each command as it runs. `esc` leaves with nothing changed.
+```
+
+## Name a tool
+
+```sh
+jat install gnupg
+```
+
+This installs that one tool. If it needs others first, pick it in the menu instead, which adds them for you.
+
+## See the plan without running it
+
+Add `--show` to any install. It prints what would run and changes nothing.
+
+```output
+run: jat install ruby --show
+```
+
+`verify` is the tool's own site, so you can check the command before you trust it.
+
+## Everything at once
+
+`jat install --all` installs every tool jat knows that is not here yet. Look first with `jat install --all --show`.

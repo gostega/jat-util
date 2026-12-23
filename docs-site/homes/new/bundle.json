@@ -1,0 +1,9 @@
+{
+  "file": "Downloads/jat-migrate-7f3a.tar.gz",
+  "from": "old",
+  "manifest": {
+    "created": "2026-12-23T07:46:27Z",
+    "host": "old-laptop", "profile": "debian", "key": "7f3a", "user": "sam",
+    "captured": ["ghostty", "git", "ssh-config", "zsh"], "skipped": null
+  }
+}
