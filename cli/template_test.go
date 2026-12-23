@@ -357,3 +357,49 @@ func TestExampleTemplatesLoad(t *testing.T) {
 		}
 	}
 }
+
+// A base's condition covers its own files, not those of what is built on it;
+// a condition on the outside still covers what it inherits.
+func TestTemplateWhenCoversDownwardsOnly(t *testing.T) {
+	home := t.TempDir()
+	noApps(t)
+	writeTpl(t, home, "base", `{"description":"b","when":{"bash":{"profile":"macos"}}}`, map[string]string{".bash_profile": "brew\n"})
+	writeTpl(t, home, "mid", `{"description":"m","extends":["base"]}`, nil)
+	writeTpl(t, home, "own", `{"description":"o","extends":["mid"]}`, map[string]string{".bashrc": "mine\n"})
+	writeTpl(t, home, "outer", `{"description":"x","extends":["own"],"when":{"bash":{"app":"Nope"}}}`, nil)
+	writeTpl(t, home, "reopen", `{"description":"r","extends":["base"],"when":{"bash":{}}}`, nil)
+
+	for _, c := range []struct{ tpl, profile, files, skipped string }{
+		{"own", "debian", ".bashrc", "bash from base — only for macos"},
+		{"own", "macos", ".bash_profile,.bashrc", ""},
+		{"outer", "macos", "", "bash from base — Nope is not installed|bash from own — Nope is not installed"},
+		{"reopen", "debian", ".bash_profile", ""},
+		{"base", "debian", "", "bash — only for macos"},
+	} {
+		lt, err := loadTemplate(c.tpl, home, c.profile, tools)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(slices.Sorted(maps(fileRels(lt))), ","); got != c.files {
+			t.Errorf("%s on %s: files %q, want %q", c.tpl, c.profile, got, c.files)
+		}
+		if got := strings.Join(lt.Skipped, "|"); got != c.skipped {
+			t.Errorf("%s on %s: skipped %q, want %q", c.tpl, c.profile, got, c.skipped)
+		}
+	}
+}
+
+// ohmybash's .bash_profile is for Homebrew and macOS terminals; its steps are
+// for everyone.
+func TestOhmybashFileIsMacOnly(t *testing.T) {
+	home := t.TempDir()
+	for profile, want := range map[string]int{"macos": 1, "debian": 0} {
+		lt, err := loadTemplate("ohmybash", home, profile, tools)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(lt.Files) != want || len(lt.Actions) != 3 {
+			t.Errorf("%s: %d files, %d steps; want %d and 3", profile, len(lt.Files), len(lt.Actions), want)
+		}
+	}
+}

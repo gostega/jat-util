@@ -1,5 +1,6 @@
 {
   "description": "bash 5 with oh-my-bash, as your login shell",
+  "when": {"bash": {"profile": "macos"}},
   "actions": [
     {"do": "install", "tool": "bash"},
     {"do": "install", "tool": "oh-my-bash", "note": "moves an existing ~/.bashrc to ~/.bashrc.omb-backup-<date>"},
