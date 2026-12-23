@@ -106,3 +106,23 @@ func TestTagMessage(t *testing.T) {
 		t.Errorf("tag message: %q", got)
 	}
 }
+
+func TestAddsFeatures(t *testing.T) {
+	for section, want := range map[string]bool{
+		"## v1\n\n### Added\n\n- a thing\n\nUpgrade: nothing to do\n": true,
+		"## v1\n\n### Fixed\n\n- a bug\n\nUpgrade: nothing to do\n":   false,
+		"## v1\n\n### Added\n\n### Fixed\n\n- a bug\n":                false, // an empty heading adds nothing
+		"## v1\n\n- Added a thing, said in a fix's words\n":           false,
+	} {
+		if got := addsFeatures(section); got != want {
+			t.Errorf("addsFeatures(%q) = %v", section, got)
+		}
+	}
+}
+
+func TestRenameSection(t *testing.T) {
+	s := "## v0.9.2 — 2026-12-23\n\n- mentions v0.9.2 in passing\n"
+	if got := renameSection(s, "v0.9.2", "v0.10.0"); got != "## v0.10.0 — 2026-12-23\n\n- mentions v0.9.2 in passing\n" {
+		t.Errorf("renameSection: %q", got)
+	}
+}

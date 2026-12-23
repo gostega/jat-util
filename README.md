@@ -127,6 +127,9 @@ jat release --no-changelog    # just the tag, as before
   `Upgrade:` line, or several that disagree), the section has `TODO(jat):` lines.
   On a terminal it opens in `$VISUAL` / `$EDITOR`, and nothing is released while
   one is left. With `--yes` it is written as it is, with a warning.
+- A patch release whose notes have an `### Added` section is a feature
+  release, which semver numbers as the next minor. jat says so and offers to
+  switch (Enter takes it, and renames the section). With `--yes` it only warns.
 - A trailer separated from the last paragraph by a blank line is not a trailer
   to git; `jat changelog` and `jat release` name those commits.
 

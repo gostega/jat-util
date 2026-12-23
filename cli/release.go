@@ -118,6 +118,35 @@ func cmdRelease(args []string) error {
 		if err := cl.settle(*yes); err != nil {
 			return err
 		}
+		// A feature bumps the minor, however small (semver): a patch release
+		// whose notes add something is the wrong number. Caught here because
+		// this is the first moment the notes and the bump are both known.
+		if bump == "patch" && current != "" && addsFeatures(cl.section) {
+			minor, err := bumpVersion(current, "minor")
+			if err != nil {
+				return err
+			}
+			if *yes || !cl.write {
+				fmt.Fprintf(os.Stderr, "warning: the notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
+				if !cl.write {
+					fmt.Fprintf(os.Stderr, "  %s already names %s, so it goes out as that; rename the section and run `jat release minor` to change it.\n\n", changelogFile, next)
+				} else {
+					fmt.Fprintln(os.Stderr, "  --yes keeps the number you asked for; run `jat release minor` for the other.")
+					fmt.Fprintln(os.Stderr)
+				}
+			} else {
+				fmt.Printf("The notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
+				switchIt, err := askDefaultYes(fmt.Sprintf("Release it as %s instead?", minor))
+				if err != nil {
+					return err
+				}
+				if switchIt {
+					cl.section = renameSection(cl.section, next, minor)
+					next, bump = minor, "minor"
+					fmt.Printf("\nRelease %s -> %s (%s)\n\n%s section:\n\n%s\n", current, next, bump, changelogFile, indentBlock(cl.section))
+				}
+			}
+		}
 	}
 
 	if !*yes {
@@ -322,6 +351,17 @@ func ask(prompt string, edit bool) (string, error) {
 		return "e", nil
 	}
 	return "n", nil
+}
+
+// askDefaultYes is ask with yes as the default: Enter, or y, is yes.
+func askDefaultYes(prompt string) (bool, error) {
+	fmt.Printf("%s [Y/n] ", prompt)
+	line, err := stdinReader.ReadString('\n')
+	if err != nil && line == "" {
+		return false, err
+	}
+	a := strings.ToLower(strings.TrimSpace(line))
+	return a == "" || a == "y" || a == "yes", nil
 }
 
 // stdinReader is shared, so answers typed ahead are not lost between prompts.
