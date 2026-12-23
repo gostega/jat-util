@@ -1,0 +1,3 @@
+#!/bin/sh
+# A stand-in, so a page can show this step without the real thing. See ../README.md.
+echo "sam:x:1000:1000:Sam:/home/sam:/bin/bash"

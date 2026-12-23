@@ -26,7 +26,7 @@ import (
 // recorder runs jat as a made-up person, Sam, whose files are in homes/.
 //
 // Each run gets its own copy of a home, and a PATH holding only jat, the
-// stand-ins in bin/ and the few real tools jat calls. So a page cannot show
+// ones in stand-ins/ and the few real tools jat calls. So a page cannot show
 // what is installed on the machine that built it, and one scene cannot see
 // another's changes. It is not a security boundary: the scenes are ours.
 type recorder struct {
@@ -64,7 +64,7 @@ func newRecorder(src string, st stamp) (*recorder, error) {
 			return nil, err
 		}
 	}
-	if err := os.CopyFS(filepath.Join(tools, "stand-ins"), os.DirFS(filepath.Join(src, "bin"))); err != nil {
+	if err := os.CopyFS(filepath.Join(tools, "stand-ins"), os.DirFS(filepath.Join(src, "stand-ins"))); err != nil {
 		r.close()
 		return nil, err
 	}

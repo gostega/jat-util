@@ -43,8 +43,8 @@ Everything runs as Sam, whose files are in `homes/`. All of it is invented, and 
 
 - `homes/<name>/setup.sh` runs before the command, if there is one. `repo` uses it to make a git repo.
 - `homes/<name>/bundle.json` asks for a bundle made from another home.
-- `bin/` holds stand-ins for tools a page needs but shouldn't really run, such as Bitwarden's `bw`.
-- PATH holds only jat, those stand-ins and a few basics (`record.go` lists them), so a page never shows what is installed on the machine that built it.
+- `stand-ins/` holds pretend versions for tools a page needs but shouldn't really run, such as Bitwarden's `bw`.
+- PATH holds only jat, those and a few basics (`record.go` lists them), so a page never shows what is installed on the machine that built it.
 
 The build fails if a page shows this machine's name, user or home folder.
 
