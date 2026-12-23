@@ -283,3 +283,33 @@ func TestTemplatePickerShowsActionsAndFiles(t *testing.T) {
 		t.Error("esc still wrote .zshrc")
 	}
 }
+
+// The whole journey: open two templates, bring a file and its install step
+// across, look at the preview, save, and find it on disk.
+func TestTemplateEditJourney(t *testing.T) {
+	home := t.TempDir()
+	tpl := filepath.Join(home, ".jat", "templates")
+	writeFiles(t, tpl, map[string]string{
+		"left/template.json":               `{"description": "l", "actions": [{"do": "install", "tool": "ghostty"}]}`,
+		"left/home/.config/ghostty/config": "copy-on-select = clipboard\n",
+		"right/template.json":              `{"description": "r"}`,
+	})
+	s := startTUI(t, home, 100, 30, "template", "edit", "left", "right")
+	if v := plain(s.all.String()); !strings.Contains(v, "side by side") {
+		t.Fatalf("no editor:\n%s", v)
+	}
+	s.key("\x1b[1;2C") // shift+right
+	s.key("i")
+	s.key("s")
+	if _, err := os.Stat(filepath.Join(tpl, "right", "home")); err == nil {
+		t.Fatal("written before the save was confirmed")
+	}
+	s.key(enter)
+	s.key("q")
+	if got := readFile(t, filepath.Join(tpl, "right/home/.config/ghostty/config")); got != "copy-on-select = clipboard\n" {
+		t.Errorf("file = %q", got)
+	}
+	if got := readFile(t, filepath.Join(tpl, "right/template.json")); !strings.Contains(got, `{"do": "install", "tool": "ghostty"}`) {
+		t.Errorf("template.json = %s", got)
+	}
+}

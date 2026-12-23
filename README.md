@@ -214,6 +214,8 @@ jat template list                              # built-ins, and yours
 jat init --template ohmybash                   # init, then apply it — or pick one at init's prompt
 jat migrate receive --template iterm2-natural-text --show
 jat migrate send --to-template my-mac          # save this machine's config as a template
+jat template edit my-mac my-debian             # two templates side by side
+jat template add-dir ~/dotfiles/templates      # another folder to find templates in
 ```
 
 - **Built-in templates** ship inside the binary, so a rebuilt machine has
@@ -236,7 +238,8 @@ jat migrate send --to-template my-mac          # save this machine's config as a
   `mac-dev` combines both built-ins with installs, `dock-clean` and a
   Ghostty key map that only applies when Ghostty is installed.
 - **Your own** live in `~/.jat/templates/<name>/` (a name there hides a
-  built-in of the same name), or anywhere, passed as a path. A template is:
+  built-in of the same name), in a folder added with `jat template add-dir`,
+  or anywhere, passed as a path. A template is:
 
   ```
   my-mac/template.json     {"description": "...", "extends": ["ohmybash"],
@@ -248,7 +251,8 @@ jat migrate send --to-template my-mac          # save this machine's config as a
 
   `extends` applies other templates first (this one's files win); `when`
   keeps a config item's files out unless the condition holds (`app`, `bin`,
-  `profile`), for this template and the ones it extends; actions are `install`, `login-shell`, `mac-dock-clean` and
+  `profile`), for this template and the ones it extends; actions are
+  `install`, `login-shell`, `mac-dock-clean` and
   `mac-default`, each the same as running its jat command, and each shown as
   done or to do. Actions run before files, since an installer can create a
   file the template then replaces — and that file is backed up first.
@@ -257,6 +261,32 @@ jat migrate send --to-template my-mac          # save this machine's config as a
   written, and `send --to-template` will not take `--include-secrets`.
 - `send --to-template` writes `template.json` only when it is missing, so the
   actions and conditions you added by hand survive a refresh.
+
+#### Two templates side by side
+
+`jat template edit [<left>] [<right>]` shows two templates next to each other
+and moves things between them. Leave a name out to choose one, or to start a
+new template. Built-ins can be copied from, not changed.
+
+- The list holds everything either side has: files, steps, conditions and
+  what it is built on. `=` is the same, `≠` differs, `→` is only on the left,
+  `←` only on the right.
+- `shift+→` and `shift+←` copy the item under the cursor across; `m` moves it,
+  `x` removes it from the side you are on (`←`/`→`). `enter` opens a file,
+  and the same keys then work line by line.
+- `space` ticks several, `a` ticks all. Ticking changes nothing: the next key
+  acts on everything ticked. Inside a file, `a` ticks only missing lines, never
+  settings the two sides give different values.
+- Copying onto a different file asks first: add the missing lines, or replace
+  it, naming what would be lost.
+- `l` shares a file: it goes to one shared folder and both templates link to
+  it, so changing it once changes both. jat asks for the folder once and
+  remembers it. `o` gives a template its own copy again.
+- `e` opens a file in `$VISUAL` or `$EDITOR`, `u`/`U` undo and redo, `/`
+  filters, `?` lists every key.
+- `p` previews the change to each template, and what applying it would do on
+  this machine. `s` shows the same preview, then saves. Nothing is written
+  before that, and a template that would not load is not saved.
 
 ### Through a password manager instead of a file
 
