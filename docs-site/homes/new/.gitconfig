@@ -1,0 +1,7 @@
+[user]
+	name = Sam Rivera
+	email = sam@example.com
+[init]
+	defaultBranch = master
+[core]
+	editor = nano

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="site" aria-label="Docs">{{range .Nav}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>
+<div class="page-with-rail">
+<nav class="toc" id="toc" aria-labelledby="toc-label">
+  <details open>
+    <summary>On this page</summary>
+    <p class="toc-label" id="toc-label">On this page</p>
+    <ul></ul>
+  </details>
+</nav>
+<main data-toc-scope class="doc">
+{{.Body}}
+{{with .Next}}<p class="next">Next: <a href="{{.Href}}">{{.Label}}</a></p>{{end}}
+</main>
+</div>
+<footer>Recorded from jat {{.Stamp.Version}}{{with .Stamp.Run}} · <a href="{{.}}">build</a>{{end}} · <a href="https://github.com/gostega/jat-util">Source and issues</a></footer>
+</div>
+<dialog id="dlg"><button class="closebtn" type="button">Close</button><div class="slot"></div></dialog>
+<script src="site.js"></script>
+</body>
+</html>

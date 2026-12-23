@@ -8,7 +8,7 @@ VERSION := $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v/
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 LDFLAGS := -X github.com/gostega/jat-util/cli.Version=$(VERSION) -X github.com/gostega/jat-util/cli.Commit=$(COMMIT)
 
-.PHONY: build test vet install clean changelog
+.PHONY: build test vet docs install clean changelog
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY_NAME) .
@@ -19,9 +19,16 @@ build:
 test:
 	go test . ./cli/...
 	go test -count=1 ./test/...
+	cd docs-site && go test -count=1 ./...
 
 vet:
 	go vet ./...
+	cd docs-site && go vet ./...
+
+# The docs site, recorded from this checkout. See docs-site/README.md.
+docs:
+	cd docs-site && go run . -out _site
+	@echo "open docs-site/_site/index.html"
 
 # Staged into the destination directory and renamed into place, never written
 # over: a write-in-place keeps the destination's inode, and doing that to a

@@ -78,6 +78,11 @@ with `go build`, which the test cache cannot see, so after a change under
 `cli/` a plain `go test ./...` may report the black-box tests' last pass.
 `make test` runs them with `-count=1`; do the same by hand.
 
+`docs-site/` is the public docs, a separate Go module. Its screens are recorded
+from this repo's jat, so **changing what a screen says can fail its build**;
+fix the page and its notes in the same PR. `make docs` builds it, and
+`docs-site/README.md` explains the format.
+
 ## Build, test, run
 
 ```sh

@@ -1,0 +1,10 @@
+{
+  "description": "my Mac",
+  "profiles": ["macos"],
+  "extends": ["ohmybash"],
+  "actions": [
+    {"do": "install", "tool": "ghostty"},
+    {"do": "install", "tool": "gh"},
+    {"do": "mac-dock-clean"}
+  ]
+}
