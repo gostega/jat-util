@@ -34,6 +34,9 @@ var toolDirs = func(name string) []string {
 	}
 	switch name {
 	case "homebrew":
+		if p := os.Getenv("HOMEBREW_PREFIX"); p != "" {
+			return []string{filepath.Join(p, "bin")}
+		}
 		return []string{"/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin"}
 	case "fnm":
 		return fnm

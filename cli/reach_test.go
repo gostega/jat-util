@@ -9,6 +9,15 @@ import (
 	"testing"
 )
 
+var realToolDirs = toolDirs
+
+// GitHub's runners have Homebrew installed off PATH, so a test that calls a
+// machine bare has to mean it.
+func TestMain(m *testing.M) {
+	toolDirs = func(string) []string { return nil }
+	os.Exit(m.Run())
+}
+
 // A fresh machine in miniature: "manager" installs itself into a directory
 // that is not on PATH, as fnm does, and "runtime" needs it to be found.
 func freshMachine(t *testing.T) (tbl map[string]Tool, ran string) {
@@ -160,10 +169,14 @@ func TestToolDirs(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("FNM_DIR", "")
 	t.Setenv("PATH", "/nowhere")
+	t.Setenv("HOMEBREW_PREFIX", filepath.Join(home, "brew"))
+	toolDirs = realToolDirs
+	t.Cleanup(func() { toolDirs = func(string) []string { return nil } })
 	for name, rel := range map[string]string{
-		"fnm":  ".local/share/fnm/fnm",
-		"mise": ".local/bin/mise",
-		"node": ".local/share/fnm/aliases/default/bin/node",
+		"fnm":      ".local/share/fnm/fnm",
+		"mise":     ".local/bin/mise",
+		"homebrew": "brew/bin/brew",
+		"node":     ".local/share/fnm/aliases/default/bin/node",
 	} {
 		p := filepath.Join(home, rel)
 		if installed(tools, name) {
