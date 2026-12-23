@@ -38,6 +38,11 @@ type Config struct {
 	// table: see installers.go.
 	Installers map[string]Installer `json:"installers,omitempty"`
 	Defaults   map[string]string    `json:"defaults,omitempty"`
+	// TemplateDirs are more folders of templates, looked in after
+	// ~/.jat/templates: a dotfiles repo's, say. TemplateShared is where
+	// `jat template edit` puts a file two templates share.
+	TemplateDirs   []string `json:"templateDirs,omitempty"`
+	TemplateShared string   `json:"templateShared,omitempty"`
 }
 
 type PreviewPrefs struct {
@@ -120,6 +125,11 @@ func usage() {
   jat vault [set [--manager 1password|bitwarden] [<name or id>]]
                                      the private password-manager vault jat may use
   jat template [list]                templates: built in, and yours in ~/.jat/templates
+  jat template edit [<left>] [<right>]
+                                     two templates side by side: copy, move or share files,
+                                     lines and steps between them, preview, then save
+  jat template add-dir <dir>  |  remove-dir <dir>
+                                     another folder to look for templates in
   jat shell <tool> [--show]          make an installed shell the login shell (/etc/shells + chsh)
   jat mac dock-clean [--show]        take Apple's bundled apps out of the Dock, keep the rest
   jat mac default <domain> <key> -string|-bool|-int <value> [--show]

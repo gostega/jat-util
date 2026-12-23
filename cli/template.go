@@ -92,6 +92,65 @@ var templateNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 func userTemplateDir(home string) string { return filepath.Join(home, ".jat", "templates") }
 
+// templateDirs is every folder a template name is looked up in, in order:
+// ~/.jat/templates, then the ones added with `jat template add-dir`.
+func templateDirs(home string) []string {
+	out := []string{userTemplateDir(home)}
+	b, err := os.ReadFile(filepath.Join(home, ".jat", "config.json"))
+	if err != nil {
+		return out
+	}
+	var c Config
+	if json.Unmarshal(b, &c) != nil {
+		return out // whatever loads the config properly reports this
+	}
+	return append(out, c.TemplateDirs...)
+}
+
+// cmdTemplateDir is `jat template add-dir` and `remove-dir`.
+func cmdTemplateDir(verb string, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("usage: jat template %s <dir>", verb)
+	}
+	dir, err := filepath.Abs(args[0])
+	if err != nil {
+		return err
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	had := slices.Contains(cfg.TemplateDirs, dir)
+	if verb == "remove-dir" {
+		if !had {
+			return fmt.Errorf("%s is not one of your template folders", dir)
+		}
+		cfg.TemplateDirs = slices.DeleteFunc(cfg.TemplateDirs, func(d string) bool { return d == dir })
+		fmt.Printf("jat no longer looks for templates in %s (nothing in it was changed)\n", dir)
+		return saveConfig(cfg)
+	}
+	if had {
+		fmt.Printf("jat already looks for templates in %s\n", dir)
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	n := 0
+	for _, e := range entries {
+		if _, err := os.Stat(filepath.Join(dir, e.Name(), "template.json")); err == nil {
+			n++
+		}
+	}
+	cfg.TemplateDirs = append(cfg.TemplateDirs, dir)
+	if err := saveConfig(cfg); err != nil {
+		return err
+	}
+	fmt.Printf("jat now looks for templates in %s too (%d there now)\n", dir, n)
+	return nil
+}
+
 // isTemplatePath says whether a --template argument is a path rather than a
 // name: anything with a separator or starting with a dot.
 func isTemplatePath(arg string) bool {
@@ -118,9 +177,11 @@ func findTemplate(arg, home string) (templateSource, error) {
 	if !templateNameRe.MatchString(arg) {
 		return templateSource{}, fmt.Errorf("%q is not a template name (letters, digits, . _ -)", arg)
 	}
-	dir := filepath.Join(userTemplateDir(home), arg)
-	if _, err := os.Stat(filepath.Join(dir, "template.json")); err == nil {
-		return templateSource{Name: arg, Origin: dir, FS: os.DirFS(dir)}, nil
+	for _, root := range templateDirs(home) {
+		dir := filepath.Join(root, arg)
+		if _, err := os.Stat(filepath.Join(dir, "template.json")); err == nil {
+			return templateSource{Name: arg, Origin: dir, FS: os.DirFS(dir)}, nil
+		}
 	}
 	if sub, err := fs.Sub(builtinTemplates, "templates/"+arg); err == nil {
 		if _, err := fs.Stat(sub, "template.json"); err == nil {
@@ -150,12 +211,18 @@ func listTemplates(home string) []templateInfo {
 			out = append(out, templateInfo{Name: e.Name(), Origin: "built-in", Description: spec.Description})
 		}
 	}
-	dir := userTemplateDir(home)
-	entries, _ = os.ReadDir(dir)
-	for _, e := range entries {
-		p := filepath.Join(dir, e.Name())
-		if spec, err := readSpec(os.DirFS(p), "template.json"); err == nil && templateNameRe.MatchString(e.Name()) {
-			out = append(out, templateInfo{Name: e.Name(), Origin: p, Description: spec.Description, Shadows: builtin[e.Name()]})
+	seen := map[string]bool{} // the first folder to hold a name is the one a name finds
+	for _, dir := range templateDirs(home) {
+		entries, _ = os.ReadDir(dir)
+		for _, e := range entries {
+			p := filepath.Join(dir, e.Name())
+			if seen[e.Name()] || !templateNameRe.MatchString(e.Name()) {
+				continue
+			}
+			if spec, err := readSpec(os.DirFS(p), "template.json"); err == nil {
+				seen[e.Name()] = true
+				out = append(out, templateInfo{Name: e.Name(), Origin: p, Description: spec.Description, Shadows: builtin[e.Name()]})
+			}
 		}
 	}
 	return out
@@ -289,6 +356,7 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 			if err := a.validate(tbl); err != nil {
 				return fmt.Errorf("template %s: %w", src.Name, err)
 			}
+			a.from = src.Name
 			lt.Actions = append(lt.Actions, a)
 		}
 		lt.Chain = append(lt.Chain, src.Name)
@@ -412,10 +480,18 @@ func writeTemplateBundle(lt *loadedTemplate, dest, profile, key string) (Manifes
 	return man, f.Close()
 }
 
-// cmdTemplate is `jat template [list]`.
+// cmdTemplate is `jat template [list]`, and the way into its subcommands.
 func cmdTemplate(args []string) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "edit":
+			return cmdTemplateEdit(args[1:])
+		case "add-dir", "remove-dir":
+			return cmdTemplateDir(args[0], args[1:])
+		}
+	}
 	if len(args) > 0 && args[0] != "list" {
-		return fmt.Errorf("usage: jat template [list]   (apply one: jat init --template <name>, or jat migrate receive --template <name>)")
+		return fmt.Errorf("usage: jat template [list | edit | add-dir | remove-dir]   (apply one: jat init --template <name>, or jat migrate receive --template <name>)")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -437,7 +513,7 @@ func cmdTemplate(args []string) error {
 		}
 		fmt.Printf("  %-*s %s\n  %-*s %s\n", w, t.Name, t.Description, w, "", origin)
 	}
-	fmt.Printf("\nyour own go in %s/<name> — make one with: jat migrate send --to-template <name>\n", userTemplateDir(home))
+	fmt.Printf("\nyour own go in %s/<name> — make one with: jat migrate send --to-template <name>\nchange or combine them: jat template edit\n", userTemplateDir(home))
 	return nil
 }
 

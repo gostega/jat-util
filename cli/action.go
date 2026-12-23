@@ -26,6 +26,8 @@ type templateAction struct {
 	// Note says why, in the picker; optional.
 	Note string `json:"note,omitempty"`
 	When *when  `json:"when,omitempty"`
+
+	from string // the template that states it, set by loadTemplate
 }
 
 var actionKinds = []string{"install", "login-shell", "mac-dock-clean", "mac-default"}

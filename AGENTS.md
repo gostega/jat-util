@@ -13,7 +13,8 @@ functions are added as subcommands; migration is one of them, not the point of
 the tool. See `README.md` for the user view.
 
 Subcommands live in `main.go`: `init`, `install`, `list`, `migrate` (`send`,
-`receive`, `inspect`, `cleanup`), `template`, `shell`, `vault`, `mac`
+`receive`, `inspect`, `cleanup`), `template` (`list`, `edit`, `add-dir`,
+`remove-dir`), `shell`, `vault`, `mac`
 (`dock-clean`, `default`), `update`, `release`, `changelog`, `version`.
 
 ## Layout
@@ -46,7 +47,10 @@ stand-in `op` in `test/testdata/`).
 | `highlight.go` | small per-format tokenizers for syntax colour in the pane; no library by design |
 | `preview.go` | what the pane shows: diffs, file heads, trees — and never a Secret item's contents |
 | `mac.go` | `jat mac`: macOS housekeeping (`dock-clean`, `default`), its commands through swappable `macExec` |
-| `template.go` | templates: lookup (path → `~/.jat/templates` → built-in), `extends`/`when`/secret checks, the bundle a template becomes, `receive --template`, `send --to-template`, init's prompt |
+| `template.go` | templates: lookup (path → `~/.jat/templates` → folders from `add-dir` → built-in), `extends`/`when`/secret checks, the bundle a template becomes, `receive --template`, `send --to-template`, init's prompt |
+| `templatemodel.go` | `jat template edit` without a screen: two templates in memory, what differs, copy/move/remove/share, writing them back |
+| `templateedit.go` | the two-column screen over that model, its previews and the command |
+| `prompt.go` | one line of typed text, full screen, for names |
 | `templates/` | the built-in templates, embedded in the binary |
 | `action.go` | a template's non-file steps; each kind is an existing jat command plus a "done?" check |
 | `shell.go` | `jat shell`: make an installed shell the login shell (`/etc/shells`, `chsh`) |
@@ -124,6 +128,11 @@ non-`rc` tags.
   `<someone>-mac`): the repo is public. Personal templates live in
   `~/.jat/templates`. `TestBuiltinTemplatesLoad` loads each one on every
   profile it claims.
+- **The template editor asks the loader.** Its machine preview and its
+  check before saving run the unsaved template through `loadTemplate` and
+  receive's own comparison. Do not add a second opinion on what a template
+  does. It never writes through a link: a shared file is changed only by
+  separating it first (`o`).
 - **Templates never carry secrets.** The loader refuses a file in a `Secret`
   config item; there is no flag that relaxes it.
 - **`--show` must always be a faithful dry run.** Whatever `install` would

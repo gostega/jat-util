@@ -122,3 +122,28 @@ func fileExists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
 }
+
+func TestTemplateEditNeedsATerminal(t *testing.T) {
+	out, err := run(t, t.TempDir(), nil, "template", "edit", "ohmybash", "iterm2-natural-text")
+	if err == nil || !strings.Contains(out, "needs a terminal") {
+		t.Errorf("err %v, out %s", err, out)
+	}
+}
+
+func TestTemplateAddDir(t *testing.T) {
+	home := t.TempDir()
+	writeFiles(t, home, map[string]string{"dots/one/template.json": `{"description": "from dots"}`})
+	dir := filepath.Join(home, "dots")
+	for _, c := range []struct {
+		verb string
+		want bool
+	}{{"add-dir", true}, {"remove-dir", false}} {
+		if out, err := run(t, home, nil, "template", c.verb, dir); err != nil {
+			t.Fatalf("%s: %v\n%s", c.verb, err, out)
+		}
+		out, _ := run(t, home, nil, "template", "list")
+		if strings.Contains(out, "from dots") != c.want {
+			t.Errorf("after %s:\n%s", c.verb, out)
+		}
+	}
+}
