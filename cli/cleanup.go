@@ -155,11 +155,11 @@ func cleanupTargets(home, key string) (targets []cleanupTarget, vaultNote string
 	}
 	// Listing backups never installs anything.
 	if known, err := connectorNamed(cfg.Vault.Manager); err == nil && stdinIsTerminal() {
-		if _, err := lookPath(cliFor(known)); err != nil {
+		if !haveCLI(known) {
 			return targets, "vault not checked: the " + cliFor(known) + " CLI is not installed"
 		}
 	}
-	c, vault, err := configuredVault("")
+	c, vault, err := configuredVault("", setupGoal{Cmd: "jat migrate cleanup", Not: "nothing was deleted"})
 	if err != nil {
 		return targets, "vault not checked: " + err.Error()
 	}

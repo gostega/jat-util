@@ -43,6 +43,8 @@ stand-in `op` in `test/testdata/`).
 | `connector.go` | the `Connector` interface, the shared read gate `jatWrote`, and the title pattern |
 | `onepassword.go` | the 1Password connector (`op`) and its allowlist |
 | `bitwarden.go` | the Bitwarden connector (`bw`) and its allowlist |
+| `vaultsetup.go` | the setup wizard's logic: what is true on this machine, what is next, and doing it. Its screen is always closed before a password manager prompts |
+| `vaultsetupscreen.go` | that wizard's screen: steps on the left, the highlighted one explained on the right |
 | `vault.go` | `jat vault set`, and the manager-neutral list/fetch/store flow |
 | `picker.go` | the Bubble Tea multi/single-select picker used by migrate, with its preview pane |
 | `ghostty.go` | which config files Ghostty reads and which one wins; where its macOS-only files land elsewhere |

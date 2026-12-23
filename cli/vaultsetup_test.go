@@ -33,6 +33,14 @@ func (m *fakeMachine) install(t *testing.T, tty bool) {
 	t.Setenv("HOME", t.TempDir())
 	prevPath, prevTTY, prevAsk, prevInstall := lookPath, stdinIsTerminal, askYesNo, installTool
 	t.Cleanup(func() { lookPath, stdinIsTerminal, askYesNo, installTool = prevPath, prevTTY, prevAsk, prevInstall })
+	prevScreen, prevWait, prevDirs := runSetupScreen, waitForKey, toolDirs
+	t.Cleanup(func() { runSetupScreen, waitForKey, toolDirs = prevScreen, prevWait, prevDirs })
+	runSetupScreen = func(s *vaultSetup) (setupAct, error) {
+		t.Errorf("the setup screen opened, at step %d", s.next())
+		return setupAct{do: doStop}, nil
+	}
+	waitForKey = func(string) { t.Error("waited for a key") }
+	toolDirs = func(string) []string { return nil }
 	lookPath = func(bin string) (string, error) {
 		if m.onPath[bin] {
 			return "/fake/" + bin, nil
@@ -83,7 +91,7 @@ func TestNoVaultChosenIsSetUpInPlace(t *testing.T) {
 	m := &fakeMachine{onPath: map[string]bool{"bw": true}}
 	m.install(t, true)
 
-	c, vault, err := configuredVault("")
+	c, vault, err := configuredVault("", sendGoal(nil))
 	if err != nil || c.Name() != "bitwarden" || vault.ID == "" {
 		t.Fatalf("got %v %+v, %v", c, vault, err)
 	}
@@ -96,7 +104,7 @@ func TestNoVaultChosenIsSetUpInPlace(t *testing.T) {
 func TestNoVaultChosenWithoutATerminalStillSaysWhatToRun(t *testing.T) {
 	m := &fakeMachine{onPath: map[string]bool{"bw": true}}
 	m.install(t, false)
-	if _, _, err := configuredVault(""); err == nil || !strings.Contains(err.Error(), "jat vault set") {
+	if _, _, err := configuredVault("", sendGoal(nil)); err == nil || !strings.Contains(err.Error(), "jat vault set") {
 		t.Fatalf("got %v", err)
 	}
 }

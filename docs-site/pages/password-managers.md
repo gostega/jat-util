@@ -7,11 +7,51 @@ jat migrate send --transport vault       # on the old machine
 jat migrate receive --transport vault    # on the new one
 ```
 
-The first time, jat sets things up as it goes: which password manager, its command-line tool, signing in, and which vault is yours. Bitwarden needs a Premium account, because the bundle is stored as an attachment.
+Bitwarden needs a Premium account, because the bundle is stored as an attachment.
+
+## The first time
+
+If something isn't ready on this machine, jat shows what's done, what's next and why. When everything is ready, you never see this screen.
+
+```scene choose-a-manager
+home: bare
+run: jat migrate send --transport vault
+size: 120x20
+@ on this machine yet | Why this screen opened.
+@ Choose a manager next | The steps, in order. The yellow dot is the one to do now.
+@ Needs a Premium account | What each one needs, before you start.
+@ Press esc. | Leaves without sending anything. You can still move the file yourself.
+@ tab read about the other steps | Looks ahead without doing anything.
+```
+
+If its command-line tool is missing, jat shows the exact command before it runs it:
+
+```scene install-its-tool
+home: bare
+run: jat migrate send --transport vault
+size: 120x20
+keys: enter
+@ Choose a manager Bitwarden | Green steps are done. jat checks them each time, so a finished step is never asked for again.
+@ Press enter to run: | Nothing is installed until you press enter.
+@ y do it myself | Run it in another window instead. jat then checks that it worked.
+```
 
 ## When Bitwarden asks for your password
 
-jat starts Bitwarden's own program, and that program asks for your password. jat says so first, and draws a line around the part that belongs to Bitwarden.
+jat starts Bitwarden's own program, and that program asks for your password. jat tells you before it happens:
+
+```scene before-bitwarden-asks
+home: signed-out
+run: jat migrate send --transport vault
+size: 120x20
+@ email and master password | What you will be asked for.
+@ asks, not jat. | It isn't jat asking, and jat never sees what you type.
+@ /usr/local/bin/bw | The exact program, so you can check whose prompt it is.
+@ kept until jat exits | All that jat receives. It is never saved.
+@ y do it myself | Shows the two commands to run instead.
+```
+
+Then jat's screen closes, and it draws a line around the part that belongs to Bitwarden. If Bitwarden is only locked, you start here:
 
 ```scene bitwarden-asks
 run: jat vault set --manager bitwarden

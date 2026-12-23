@@ -444,7 +444,7 @@ func migrateReceive(args []string) error {
 		if bundlePath != "" {
 			return fmt.Errorf("a bundle path and --transport vault are two different sources — pick one")
 		}
-		path, cleanup, err := bundleFromVault(manager, *key)
+		path, cleanup, err := bundleFromVault(manager, *key, receiveGoal(args))
 		if err != nil || path == "" {
 			return err
 		}
@@ -552,7 +552,7 @@ func bundleFromSend(link string) (string, func(), error) {
 	if err := ensureCLI(bitwarden{}); err != nil {
 		return "", nil, err
 	}
-	if _, err := lookPath("bw"); err != nil {
+	if !haveCLI(bitwarden{}) {
 		return "", nil, notInstalled("bw", "bw")
 	}
 	releasePickerScreen() // bw may ask for the Send's password
@@ -577,8 +577,8 @@ func bundleFromSend(link string) (string, func(), error) {
 // bundleFromVault is the vault transport's whole job on receive: put the same
 // bytes on disk that the file transport would have been handed. An empty path
 // with no error means the person cancelled.
-func bundleFromVault(manager, key string) (string, func(), error) {
-	c, vault, err := configuredVault(manager)
+func bundleFromVault(manager, key string, goal setupGoal) (string, func(), error) {
+	c, vault, err := configuredVault(manager, goal)
 	if err != nil {
 		return "", nil, err
 	}

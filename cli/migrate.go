@@ -143,7 +143,7 @@ func migrateSend(args []string) error {
 		if *out != "" {
 			return fmt.Errorf("--out is for --transport file; the vault names its own document")
 		}
-		if conn, vault, err = configuredVault(manager); err != nil {
+		if conn, vault, err = configuredVault(manager, sendGoal(args)); err != nil {
 			return err
 		}
 	}

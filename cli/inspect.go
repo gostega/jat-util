@@ -24,7 +24,7 @@ func migrateInspect(args []string) error {
 	}
 	bundlePath := fs_.Arg(0)
 	if *key != "" {
-		path, cleanup, err := bundleFromVault("", *key)
+		path, cleanup, err := bundleFromVault("", *key, setupGoal{Cmd: "jat migrate inspect --key " + *key, Not: "nothing was read"})
 		if err != nil || path == "" {
 			return err
 		}

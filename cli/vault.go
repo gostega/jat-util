@@ -42,45 +42,8 @@ func cmdVault(args []string) error {
 		return fmt.Errorf("usage: jat vault set [--manager <name>] [<name or id>]")
 	}
 
-	_, _, err = setUpVault(*manager, fs_.Arg(0))
+	_, _, err = setUpVault(vaultSetGoal, *manager, fs_.Arg(0), VaultRef{})
 	return err
-}
-
-// setUpVault does everything between "no vault" and a saved one: choose the
-// manager, install its CLI if the person agrees, sign in or unlock, choose
-// the vault. `jat vault set` is this; so is the first use of the vault
-// transport on a terminal. A nil connector with a nil error means cancelled.
-func setUpVault(manager, want string) (Connector, VaultRef, error) {
-	c, err := chooseConnector(manager)
-	if err != nil || c == nil {
-		return nil, VaultRef{}, err
-	}
-	if err := ensureCLI(c); err != nil {
-		return nil, VaultRef{}, err
-	}
-	if err := c.Available(); err != nil {
-		return nil, VaultRef{}, err
-	}
-	if want == "" {
-		if want, err = chooseVault(c); err != nil || want == "" {
-			return nil, VaultRef{}, err
-		}
-	}
-	ref, err := c.Validate(want)
-	if err != nil {
-		return nil, VaultRef{}, err
-	}
-	releasePickerScreen()
-	cfg, err := loadConfig()
-	if err != nil {
-		return nil, VaultRef{}, err
-	}
-	cfg.Vault = &ref
-	if err := saveConfig(cfg); err != nil {
-		return nil, VaultRef{}, err
-	}
-	fmt.Printf("%s vault %q (%s) saved to %s\n", c.Label(), ref.Name, ref.ID, configPath())
-	return c, ref, nil
 }
 
 // askYesNo and installTool are variables so tests never prompt or install.
@@ -99,7 +62,7 @@ var installTool = func(tbl map[string]Tool, name, profile string) error {
 // the connector's own first call reports the missing CLI.
 func ensureCLI(c Connector) error {
 	exe := cliFor(c)
-	if _, err := lookPath(exe); err == nil || !stdinIsTerminal() {
+	if haveCLI(c) || !stdinIsTerminal() {
 		return nil
 	}
 	missing := notInstalled(exe, exe)
@@ -125,93 +88,43 @@ func ensureCLI(c Connector) error {
 	if err := installTool(tbl, exe, cfg.Profile); err != nil {
 		return err
 	}
-	if _, err := lookPath(exe); err != nil {
+	if !haveCLI(c) {
 		return fmt.Errorf("%s is still not on PATH — open a new terminal and run this again", exe)
 	}
 	return nil
 }
 
-// chooseConnector takes --manager, else the one manager installed, else
-// asks — among those installed, or all of them when none is. A nil connector with a nil error means the person cancelled.
-func chooseConnector(name string) (Connector, error) {
-	if name != "" {
-		return connectorNamed(name)
-	}
-	choices := installedConnectors()
-	if len(choices) == 1 {
-		return choices[0], nil
-	}
-	note := "via "
-	if len(choices) == 0 {
-		if !stdinIsTerminal() {
-			return nil, fmt.Errorf("no password manager CLI found — install one (jat install op, jat install bw) or pass --manager")
-		}
-		choices, note = connectors, "jat will offer to install "
-	}
-	if !stdinIsTerminal() {
-		return nil, fmt.Errorf("several password managers installed — pass --manager %s", strings.Join(connectorNames(), "|"))
-	}
-	rows := make([]PickRow, 0, len(choices))
-	for _, c := range choices {
-		rows = append(rows, PickRow{ID: c.Name(), Label: c.Label(), Note: note + cliFor(c)})
-	}
-	id, ok, err := runPickerOne("Which password manager?", "", rows)
-	if err != nil || !ok {
-		return nil, err
-	}
-	return connectorNamed(id)
-}
-
-func chooseVault(c Connector) (string, error) {
-	vaults, err := c.Vaults()
-	if err != nil {
-		return "", err
-	}
-	if len(vaults) == 1 {
-		return vaults[0].ID, nil
-	}
-	rows := make([]PickRow, 0, len(vaults))
-	for _, v := range vaults {
-		rows = append(rows, PickRow{ID: v.ID, Label: v.Name})
-	}
-	id, ok, err := runPickerOne("Which vault is yours alone?",
-		"usually Private or Employee · anything shared is refused", rows)
-	if err != nil || !ok {
-		return "", err
-	}
-	return id, nil
-}
-
 // configuredVault is what every vault-transport path starts from: the
-// chosen vault and the connector that owns it, checked to be usable now. With
-// none chosen and a terminal to ask on, it is set up here; manager, which may
-// be empty, is what --transport named.
-func configuredVault(manager string) (Connector, VaultRef, error) {
+// chosen vault and the connector that owns it, usable now. On a terminal,
+// whatever is missing is set up here; manager, which may be empty, is what
+// --transport named, and goal is what the person was doing.
+func configuredVault(manager string, goal setupGoal) (Connector, VaultRef, error) {
 	cfg, err := loadConfig()
 	if err != nil {
 		return nil, VaultRef{}, err
 	}
-	if cfg.Vault == nil || cfg.Vault.ID == "" {
-		if !stdinIsTerminal() {
-			return nil, VaultRef{}, errors.New("no vault chosen — run: jat vault set")
+	var saved VaultRef
+	if cfg.Vault != nil && cfg.Vault.ID != "" {
+		saved = *cfg.Vault
+		manager = saved.Manager
+		if _, err := connectorNamed(manager); err != nil {
+			return nil, VaultRef{}, fmt.Errorf("%w — run: jat vault set", err)
 		}
-		c, ref, err := setUpVault(manager, "")
-		if err == nil && c == nil {
-			err = errors.New("no vault chosen — nothing sent or received")
-		}
-		return c, ref, err
 	}
-	c, err := connectorNamed(cfg.Vault.Manager)
+	if stdinIsTerminal() {
+		return setUpVault(goal, manager, "", saved)
+	}
+	if saved.ID == "" {
+		return nil, VaultRef{}, errors.New("no vault chosen — run: jat vault set")
+	}
+	c, err := connectorNamed(manager)
 	if err != nil {
-		return nil, VaultRef{}, fmt.Errorf("%w — run: jat vault set", err)
-	}
-	if err := ensureCLI(c); err != nil {
 		return nil, VaultRef{}, err
 	}
 	if err := c.Available(); err != nil {
 		return nil, VaultRef{}, err
 	}
-	return c, *cfg.Vault, nil
+	return c, saved, nil
 }
 
 // listVaultBundles asks the connector for candidates and keeps only what
