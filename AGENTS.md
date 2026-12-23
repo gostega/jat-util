@@ -14,7 +14,7 @@ the tool. See `README.md` for the user view.
 
 Subcommands live in `main.go`: `init`, `install`, `list`, `migrate` (`send`,
 `receive`, `inspect`, `cleanup`), `template`, `shell`, `vault`, `mac`
-(`dock-clean`, `default`), `update`, `release`, `version`.
+(`dock-clean`, `default`), `update`, `release`, `changelog`, `version`.
 
 ## Layout
 
@@ -52,6 +52,8 @@ stand-in `op` in `test/testdata/`).
 | `shell.go` | `jat shell`: make an installed shell the login shell (`/etc/shells`, `chsh`) |
 | `update.go` | self-update from GitHub releases; asset naming |
 | `release.go` | `jat release`: tag and publish the repo it runs in (from the remote URL, or `--repo`), from a clean, in-sync HEAD; version from its tags checked against its latest GitHub release |
+| `releasenotes.go` | the CHANGELOG.md section on its way to the tag: draft, settle the gaps (editor, or `--yes`), commit, the tag message |
+| `changelog.go` | `jat changelog`, and the section built from commit trailers; where a section goes in CHANGELOG.md |
 
 `cli/*_test.go` are the unit tests; `TestEveryToolResolvesSomewhere` fails if
 a seeded tool cannot resolve on any profile, so dead table rows are caught.
@@ -60,7 +62,8 @@ a pseudo-terminal and wait for it to settle. Both run under `make test` and
 in CI. **Never let a test depend on which CLIs the machine has**: the
 Bitwarden and 1Password code is exercised through swappable `bwExec` /
 `opExec` (unit) or a stand-in binary on PATH (black-box), and a test that
-reached the real lookup passed here and failed in CI once already.
+reached the real lookup passed here and failed in CI once already. The
+release tests do the same with a stand-in `gh` and a bare local remote.
 **`go test ./test/...` can lie when cached**: TestMain builds the binary
 with `go build`, which the test cache cannot see, so after a change under
 `cli/` a plain `go test ./...` may report the black-box tests' last pass.
@@ -100,6 +103,13 @@ non-`rc` tags.
   and a manager-native mark naming the same key. Do not add a title-search
   fallback, do not widen an allowlist without saying why in the commit, and
   add a manager by adding a connector, not by branching in `migrate.go`.
+- **`jat release` writes the changelog; nothing else does.** It commits the
+  section on main and pushes main and the tag with `--atomic`, so a tag never
+  names a commit the remote lacks; any failure undoes the local commit and
+  tag. The tag message is the notes (`--cleanup=verbatim`, or git strips
+  `### Added` as a comment), and the release workflow publishes them as the
+  Release body. Change the tag's shape and the workflow's "Notes from the
+  tag" step together.
 - **Prerelease tags (`-rcN`) build but never publish.** Cutting a release is a
   deliberate act; do not automate it away.
 - **A Secret item's contents never reach a `Preview`.** `previewSecret` is the
@@ -142,7 +152,9 @@ trailers, so a blank line above them silently turns them into prose):
 | `Release-Note:` | one user-facing sentence | the subject is internal shorthand; this overrides it |
 | `Upgrade:` | what a promotion must do | on the commit that causes it |
 
-No `Changelog:` trailer, no changelog line. Every release entry ends with an
+No `Changelog:` trailer, no changelog line. `jat changelog` (or `make
+changelog`) prints what the next release's section will say, and `jat
+release` writes it. Every release entry ends with an
 `Upgrade:` line, even when it is `Upgrade: nothing to do`; a missing line means
 the entry is unfinished, not that nothing changed. Second view without tooling:
 

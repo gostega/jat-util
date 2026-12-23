@@ -43,7 +43,8 @@ install: build
 clean:
 	rm -f $(BINARY_NAME)
 
-# The ## Unreleased block for CHANGELOG.md, assembled from commit trailers
-# since the last promoted (non-rc) tag. Warns about trailers git did not parse.
+# The next release's CHANGELOG.md section, assembled from commit trailers
+# since the last release (non-rc) tag. Warns about trailers git did not parse.
+# Prints only: `jat release` is what writes it.
 changelog:
-	@$(HOME)/.claude/skills/james-dev-conventions/helpers/changelog.sh
+	@go run . changelog

@@ -5,7 +5,7 @@ jobs turn out to be worth a subcommand. Migration is one function among many.
 
 Current subcommands: `init`, `install`, `list`, `migrate` (`send`, `receive`,
 `inspect`, `cleanup`), `template`, `shell`, `vault`, `mac` (`dock-clean`,
-`default`), `update`, `release`, `version`.
+`default`), `update`, `release`, `changelog`, `version`.
 
 ## INSTALL
 
@@ -101,6 +101,34 @@ jat shell bash          # add it to /etc/shells (sudo), then chsh — both ask f
 
 `jat shell` only switches to a shell jat counts as installed, so on a Mac it
 will not chsh you to the stock bash 3.2.
+
+## RELEASING A REPO
+
+`jat release` releases whatever GitHub repo it is run in, from a clean `main`
+that matches the remote. It needs only jat, git and `gh`.
+
+```sh
+jat changelog                 # what the next release's notes will say; changes nothing
+jat release minor             # draft the CHANGELOG.md section, then tag and push
+jat release patch --yes       # no questions; an unfinished section is written marked
+jat release --no-changelog    # just the tag, as before
+```
+
+- The section comes from commit trailers, in the last paragraph of a message
+  (the block with `Co-Authored-By`): `Changelog: added|changed|fixed|removed|security`
+  lists the commit, `Release-Note:` replaces its subject, and `Upgrade:` says what
+  a promotion must do. A commit without `Changelog:` is left out. A hand-written
+  `## Unreleased` section in CHANGELOG.md is used instead, if there is one.
+- jat shows the section, commits it on `main` as `CHANGELOG: cut vX.Y.Z`, and
+  pushes `main` and the tag together: both land, or neither does and the local
+  commit and tag are undone. The tag carries the notes, which jat's own release
+  workflow uses as the GitHub Release text.
+- When the trailers leave something unsaid (no `Changelog:` lines, or no
+  `Upgrade:` line, or several that disagree), the section has `TODO(jat):` lines.
+  On a terminal it opens in `$VISUAL` / `$EDITOR`, and nothing is released while
+  one is left. With `--yes` it is written as it is, with a warning.
+- A trailer separated from the last paragraph by a blank line is not a trailer
+  to git; `jat changelog` and `jat release` name those commits.
 
 ## ABOUT
 
