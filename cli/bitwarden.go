@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
 )
 
 // bitwarden drives the `bw` CLI. Bitwarden has no vault-within-an-account
@@ -132,12 +134,12 @@ func (bitwarden) Available() error {
 		if !stdinIsTerminal() {
 			return errors.New("Bitwarden is locked — run: export BW_SESSION=$(bw unlock --raw)")
 		}
-		return bwSessionForThisRun("unlock", "Bitwarden is locked — bw will ask for your master password (held for this run only).", bwUnlock)
+		return bwSessionForThisRun("unlock", bwUnlock)
 	case "unauthenticated":
 		if !stdinIsTerminal() {
 			return errors.New("not signed in to Bitwarden — run: bw login, then try again")
 		}
-		return bwSessionForThisRun("login", "Not signed in to Bitwarden — bw will ask for your email and master password.", bwLogin)
+		return bwSessionForThisRun("login", bwLogin)
 	default:
 		return fmt.Errorf("bw status reports %q, which jat does not understand", st.Status)
 	}
@@ -145,10 +147,11 @@ func (bitwarden) Available() error {
 
 // bwSessionForThisRun runs a bw command that prints a session key, with the
 // terminal attached so bw does its own prompting, and keeps only the key.
-func bwSessionForThisRun(verb, why string, run func() ([]byte, error)) error {
+func bwSessionForThisRun(verb string, run func() ([]byte, error)) error {
 	releasePickerScreen()
-	fmt.Fprintln(os.Stderr, why)
+	fmt.Fprint(os.Stderr, bwHandOver(verb))
 	out, err := run()
+	fmt.Fprintf(os.Stderr, "%s\n\n", bwRule("back in jat"))
 	if err != nil {
 		return err
 	}
@@ -166,6 +169,39 @@ func bwSessionForThisRun(verb, why string, run func() ([]byte, error)) error {
 		return fmt.Errorf("bw %s did not leave the vault unlocked", verb)
 	}
 	return nil
+}
+
+// bwHandOver is what the person reads before bw takes the terminal. bw's own
+// prompt is a bare "Master password:" with no name on it, so without this it
+// looks like jat is the one asking for it. The prompt appears between this
+// text's last line and the "back in jat" rule.
+func bwHandOver(verb string) string {
+	state, gives, self := "Your Bitwarden vault is locked.", "Your master password goes", "export BW_SESSION=$(bw unlock --raw)"
+	if verb == "login" {
+		state, gives, self = "You are not signed in to Bitwarden.", "Your email, master password and any sign-in code go", "bw login"
+	}
+	where := "bw"
+	if p, err := lookPath("bw"); err == nil {
+		where = p
+	}
+	bold := lipgloss.NewStyle().Bold(true)
+	return fmt.Sprintf(`
+%s
+
+%s
+The prompt below comes from Bitwarden's own program (%s).
+%s straight to it, and jat never sees any of it.
+
+Rather do it yourself? Press ctrl+c, run this, then start jat again:
+  %s
+
+%s
+`, state, bold.Render("Bitwarden asks next, not jat."), where, gives, self, bwRule("Bitwarden: bw "+verb))
+}
+
+func bwRule(label string) string {
+	line := "── " + label + " "
+	return lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("12")).Render(line + strings.Repeat("─", max(0, 60-lipgloss.Width(line))))
 }
 
 // bwUnlock and bwLogin are the bw calls not made through bwExec: the prompts
