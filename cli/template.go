@@ -44,7 +44,9 @@ type templateSpec struct {
 	// Extends names templates applied first; this one's files win.
 	Extends []string `json:"extends,omitempty"`
 	// When gates a config item's files: the item is left out, and says why,
-	// unless its condition holds on this machine.
+	// unless its condition holds on this machine. It covers this template's
+	// files and those of the templates it extends, never those of a template
+	// built on top of it: a base cannot switch off somebody else's files.
 	When    map[string]when  `json:"when,omitempty"`
 	Actions []templateAction `json:"actions,omitempty"`
 }
@@ -197,7 +199,13 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 	lt := &loadedTemplate{}
 	files := map[string]templateFile{}
 	var order []string
-	gates := map[string]when{}
+	type gate struct {
+		item string
+		w    when
+		from string
+	}
+	var gates []gate                      // bases first, so the outermost that covers a file wins
+	under := map[string]map[string]bool{} // template name → itself and everything it extends
 	var stack []string
 
 	var visit func(arg string) error
@@ -220,9 +228,17 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 			return fmt.Errorf("template %s is for %s; this machine is %s", src.Name, strings.Join(spec.Profiles, ", "), profile)
 		}
 		stack = append(stack, src.Name)
+		under[src.Name] = map[string]bool{src.Name: true}
 		for _, e := range spec.Extends {
 			if err := visit(e); err != nil {
 				return err
+			}
+			base, err := findTemplate(e, home)
+			if err != nil {
+				return err
+			}
+			for name := range under[base.Name] {
+				under[src.Name][name] = true
 			}
 		}
 		stack = stack[:len(stack)-1]
@@ -267,7 +283,7 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 			if _, ok := configs[item]; !ok {
 				return fmt.Errorf("template %s: condition on %q, which is not a config item", src.Name, item)
 			}
-			gates[item] = w
+			gates = append(gates, gate{item, w, src.Name})
 		}
 		for _, a := range spec.Actions {
 			if err := a.validate(tbl); err != nil {
@@ -297,13 +313,21 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 			if configs[name].Secret {
 				return nil, fmt.Errorf("template %s: %s is in %s, a secret item — templates never carry secrets", f.From, rel, name)
 			}
-			if w, ok := gates[name]; ok {
-				if ok, why := w.holds(profile); !ok {
-					keep = false
-					if !skipped[name] {
-						skipped[name] = true
-						lt.Skipped = append(lt.Skipped, name+" — "+why)
-					}
+			var w *when
+			for i := range gates {
+				if gates[i].item == name && under[gates[i].from][f.From] {
+					w = &gates[i].w
+				}
+			}
+			if ok, why := w.holds(profile); !ok {
+				keep = false
+				label := name
+				if f.From != lt.Name {
+					label += " from " + f.From
+				}
+				if !skipped[label] {
+					skipped[label] = true
+					lt.Skipped = append(lt.Skipped, label+" — "+why)
 				}
 			}
 		}

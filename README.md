@@ -218,8 +218,8 @@ jat migrate send --to-template my-mac          # save this machine's config as a
 
 - **Built-in templates** ship inside the binary, so a rebuilt machine has
   them before anything is cloned:
-  - `ohmybash` — bash 5, oh-my-bash, bash as your login shell, and a
-    `.bash_profile` that puts Homebrew on PATH and loads `.bashrc`.
+  - `ohmybash` — bash 5, oh-my-bash, bash as your login shell and, on macOS
+    only, a `.bash_profile` that puts Homebrew on PATH and loads `.bashrc`.
   - `iterm2-natural-text` — iTerm2 keys that edit text like a Mac app
     (⌘←/→ line start/end, ⌥←/→ by word, ⌘⌫ delete line), as a dynamic
     profile made the default. Skipped entirely when iTerm2 isn't installed.
@@ -248,7 +248,7 @@ jat migrate send --to-template my-mac          # save this machine's config as a
 
   `extends` applies other templates first (this one's files win); `when`
   keeps a config item's files out unless the condition holds (`app`, `bin`,
-  `profile`); actions are `install`, `login-shell`, `mac-dock-clean` and
+  `profile`), for this template and the ones it extends; actions are `install`, `login-shell`, `mac-dock-clean` and
   `mac-default`, each the same as running its jat command, and each shown as
   done or to do. Actions run before files, since an installer can create a
   file the template then replaces — and that file is backed up first.

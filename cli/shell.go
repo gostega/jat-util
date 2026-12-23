@@ -86,6 +86,25 @@ func currentLoginShell() (string, error) {
 	}
 }
 
+// sameShell says whether two paths are the same shell. Not only the same text:
+// where /bin is a link to /usr/bin, as on Debian, an account set to /bin/bash
+// already has the /usr/bin/bash that PATH finds. The names must match too, or
+// one binary that answers to several names (busybox) would look like any shell.
+func sameShell(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if filepath.Base(a) != filepath.Base(b) {
+		return false
+	}
+	fa, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	fb, err := os.Stat(b)
+	return err == nil && os.SameFile(fa, fb)
+}
+
 func inEtcShells(p string) bool {
 	f, err := os.Open(etcShells)
 	if err != nil {
@@ -115,8 +134,8 @@ func setLoginShell(tbl map[string]Tool, tool string, show bool) error {
 	if err := carryJatPath(p, show); err != nil {
 		return err
 	}
-	if cur, err := currentLoginShell(); err == nil && cur == p {
-		fmt.Printf("login shell is already %s\n", p)
+	if cur, err := currentLoginShell(); err == nil && sameShell(cur, p) {
+		fmt.Printf("login shell is already %s\n", cur)
 		return nil
 	}
 	var cmds [][]string

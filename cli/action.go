@@ -96,7 +96,10 @@ func (a templateAction) done(tbl map[string]Tool, profile string) (bool, error) 
 			return false, nil // not installed yet: an install earlier in the template may fix that
 		}
 		cur, err := currentLoginShell()
-		return cur == want, err
+		if err != nil {
+			return false, err
+		}
+		return sameShell(cur, want), nil
 	case "mac-dock-clean":
 		if runtime.GOOS != "darwin" {
 			return false, errors.New("macOS only")
