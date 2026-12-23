@@ -164,8 +164,6 @@ jat release --no-changelog    # just the tag, as before
 
   Adding an installer changes nothing until `set-default` points a tool at it.
   `set-default` also works for a tool jat doesn't know yet, which adds it.
-- `tools.md` / `sort.html` in this repo are the seed data for the
-  tool → default-method mapping.
 
 ## MOVING CONFIG BETWEEN MACHINES
 
