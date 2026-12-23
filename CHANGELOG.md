@@ -5,6 +5,18 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.9.0 — 2026-12-23
+
+### Added
+
+- `jat install ghostty` works on Debian (trixie and forky), through the
+  community [ghostty-ubuntu](https://github.com/mkasberg/ghostty-ubuntu)
+  `.deb` that Ghostty's install docs point to, and jat sees it as
+  installed there.
+- `jat install fnm`, and `jat install node` now installs Node through fnm.
+
+Upgrade: nothing to do
+
 ## v0.8.0 — 2026-12-12
 
 ### Added
