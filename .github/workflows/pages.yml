@@ -47,9 +47,9 @@ jobs:
         run: |
           want=$(git rev-parse HEAD)
           for _ in $(seq 20); do
-            got=$(curl -fsS "${URL}version.json?$RANDOM" || true)
+            got=$(curl -fsSL "${URL}version.json?$RANDOM" || true)
             if [ "$(jq -r .commit <<<"$got")" = "$want" ] && [ "$(jq -r .run <<<"$got")" = "$RUN" ]; then
-              curl -fsS -o /dev/null "${URL}install.html"
+              curl -fsSL -o /dev/null "${URL}install.html"
               echo "$got"; exit 0
             fi
             sleep 6
