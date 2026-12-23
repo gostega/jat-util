@@ -326,7 +326,8 @@ jat migrate inspect --key 7f3a
   mark, and it cannot run `op item get`, `op read`, `bw get item` or
   `bw get password` at all.
 - Bitwarden has no desktop-app hand-off, so when its vault is locked jat runs
-  `bw unlock` for you, or `bw login` when you are not signed in: bw does the
-  asking and jat keeps the session key in memory for that one run. A
-  `BW_SESSION` you exported yourself is used as-is.
+  `bw unlock` for you, or `bw login` when you are not signed in. **The password
+  prompt is Bitwarden's, not jat's**, and jat labels it so: what you type goes
+  straight to `bw`. jat gets back a temporary session key and keeps it in memory
+  for that one run. To do it yourself, export `BW_SESSION` first and jat uses it.
 - `--key` matters only when more than one migration is waiting.

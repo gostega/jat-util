@@ -331,3 +331,35 @@ func TestReceivePastedSendLink(t *testing.T) {
 		t.Errorf("bw was given %q", got)
 	}
 }
+
+// bw's own prompt says only "Master password:". Someone who takes it for jat's
+// will rightly refuse, so jat has to say whose it is before it appears, and
+// say so again when it has the terminal back.
+func TestBitwardenPromptIsLabelledAsBitwardens(t *testing.T) {
+	bin, home := t.TempDir(), t.TempDir()
+	bw := `#!/bin/sh
+case "$1" in
+status) s=locked
+  case "$*" in *--session*) s=unlocked;; esac
+  echo '{"userEmail":"sam@example.test","userId":"u1","status":"'$s'"}';;
+unlock) printf '? Master password: ' >&2; read -r _; echo KEY-abc123;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "bw"), []byte(bw), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := startTUIPath(t, home, bin+":/usr/bin:/bin", 100, 30, "vault", "set", "--manager", "bitwarden")
+	s.key("hunter2" + enter)
+	out := plain(s.all.String())
+	last := -1
+	for _, want := range []string{"Bitwarden asks next, not jat.", filepath.Join(bin, "bw"), "── Bitwarden: bw unlock", "Master password:", "── back in jat", "saved to"} {
+		i := strings.Index(out, want)
+		if i <= last {
+			t.Fatalf("%q is missing or out of order:\n%s", want, out)
+		}
+		last = i
+	}
+	if strings.Contains(out, "KEY-abc123") {
+		t.Errorf("the session key was printed:\n%s", out)
+	}
+}
