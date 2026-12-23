@@ -44,7 +44,7 @@ func langFor(rel string) string {
 		return "shell"
 	case rel == ".ssh/config":
 		return "ssh"
-	case strings.HasPrefix(rel, ".config/ghostty/"), strings.HasPrefix(rel, ".config/mise/"):
+	case strings.HasPrefix(rel, ghosttyXDG), strings.HasPrefix(rel, ghosttyAppSupport), strings.HasPrefix(rel, ".config/mise/"):
 		return "kv"
 	}
 	return ""

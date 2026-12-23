@@ -689,6 +689,9 @@ func receiveTemplate(arg string, all, show bool) error {
 	}
 	for _, it := range items {
 		fmt.Printf("  %-10s %-16s %s\n", it.State(), it.Name, describeCounts(it))
+		for _, n := range ghosttyNotes(home, it) {
+			fmt.Println("             note: " + n)
+		}
 	}
 
 	var failed []string
