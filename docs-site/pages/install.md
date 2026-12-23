@@ -23,7 +23,7 @@ keys: down down down down down down down down down down down down down down spac
 jat install gnupg
 ```
 
-This installs that one tool. If it needs others first, pick it in the menu instead, which adds them for you.
+This installs that one tool, and anything it needs that isn't here yet. On a new machine, `jat install node` installs `fnm` and then Node.
 
 ## See the plan without running it
 

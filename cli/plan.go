@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	stdmaps "maps"
 	"os"
 	"os/exec"
 	"runtime"
@@ -54,14 +55,18 @@ func installed(tbl map[string]Tool, name string) bool {
 	if t.App != "" {
 		return runtime.GOOS == "darwin" && appInstalled(t.App)
 	}
-	bin := t.Bin
-	if bin == "" {
-		bin = name
-	}
-	if _, err := lookPath(bin); err != nil {
+	if _, err := lookPath(toolBin(tbl, name)); err != nil && offPath(tbl, name) == "" {
 		return false
 	}
 	return len(t.Check) == 0 || runCheck(t.Check)
+}
+
+// toolBin is the executable whose presence means a tool is installed.
+func toolBin(tbl map[string]Tool, name string) string {
+	if b := tbl[name].Bin; b != "" {
+		return b
+	}
+	return name
 }
 
 // lookPath is a variable so tests can decide what is "installed".
@@ -188,6 +193,37 @@ func buildPlan(tbl map[string]Tool, chosen []string, profile string) ([]planStep
 	return steps, nil
 }
 
+// withMethod is the table with name installed by method, when one was forced.
+// What a tool needs follows from its method, so everything that reads the
+// table has to see the forced one: node from Homebrew needs no fnm.
+func withMethod(tbl map[string]Tool, name, method string) map[string]Tool {
+	if method == "" {
+		return tbl
+	}
+	tbl = stdmaps.Clone(tbl)
+	t := tbl[name]
+	t.Prefer = method
+	tbl[name] = t
+	return tbl
+}
+
+// buildNamedPlan is the plan for one tool the person named. missing is what
+// it needs that is not here yet. The tool itself always runs, installed or
+// not: naming it is asking for it.
+func buildNamedPlan(tbl map[string]Tool, name, profile string) (steps, missing []planStep, err error) {
+	if steps, err = buildPlan(tbl, []string{name}, profile); err != nil {
+		return nil, nil, err
+	}
+	last := len(steps) - 1 // parents come first, so the named tool is last
+	for _, st := range steps[:last] {
+		if st.Skip == "" || st.NoWay {
+			missing = append(missing, st)
+		}
+	}
+	steps[last].Skip, steps[last].Manual = "", steps[last].Cmd == ""
+	return steps, missing, nil
+}
+
 // printPlan is the dry run: exactly what runPlan would do, and nothing.
 func printPlan(steps []planStep, profile string) {
 	fmt.Printf("install %d tool(s) on %s, in dependency order:\n", len(steps), profile)
@@ -213,35 +249,37 @@ func printPlan(steps []planStep, profile string) {
 // past a failure but skipping anything that needed the failed tool. Manual
 // tools are listed at the end for a person to fetch.
 func runPlan(tbl map[string]Tool, steps []planStep, profile string) error {
-	failed := map[string]bool{}
+	failed := map[string]string{} // tool → why what needs it cannot run
 	ok, bad, skipped := 0, 0, 0
 	var manual []planStep
 	fmt.Printf("installing on %s:\n", profile)
 	for _, st := range steps {
 		switch {
 		case st.NoWay:
-			failed[st.Name] = true
+			failed[st.Name] = "failed"
 			bad++
 			fmt.Printf("  ✗ %-14s %s\n", st.Name, st.Skip)
 			continue
 		case st.Skip != "":
 			skipped++
 			fmt.Printf("  ✔ %-14s %s\n", st.Name, st.Skip)
+			reach(tbl, st.Name)
 			continue
 		case st.Manual:
 			manual = append(manual, st)
+			failed[st.Name] = "has to be installed by hand first"
 			continue
 		}
 		var blockedBy string
 		for _, d := range toolDeps(tbl, st.Name, profile) {
-			if failed[d] {
-				blockedBy = d
+			if why := failed[d]; why != "" {
+				blockedBy = d + " " + why
 			}
 		}
 		if blockedBy != "" {
-			failed[st.Name] = true
+			failed[st.Name] = "failed"
 			bad++
-			fmt.Printf("  ✗ %-14s skipped — %s failed\n", st.Name, blockedBy)
+			fmt.Printf("  ✗ %-14s skipped — %s\n", st.Name, blockedBy)
 			continue
 		}
 		fmt.Printf("\n  → %-14s %s\n", st.Name, st.Cmd)
@@ -249,12 +287,13 @@ func runPlan(tbl map[string]Tool, steps []planStep, profile string) error {
 		cmd := exec.Command("sh", "-c", st.Cmd)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
-			failed[st.Name] = true
+			failed[st.Name] = "failed"
 			bad++
 			fmt.Printf("  ✗ %-14s %v\n", st.Name, err)
 			continue
 		}
 		ok++
+		reach(tbl, st.Name)
 		fmt.Printf("  ✓ %-14s %s\n", st.Name, time.Since(start).Round(time.Second))
 	}
 	fmt.Printf("\ninstalled %d, failed %d, already there %d.\n", ok, bad, skipped)

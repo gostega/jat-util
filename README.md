@@ -69,6 +69,8 @@ jat install --all --dry-run  # the plan, in dependency order, running nothing (-
   of `ctrl+a` / `ctrl+t` (invert), though you can tick one to reinstall.
 - Manual and App Store tools can be ticked; they are listed with their URLs
   at the end of the run instead of being executed.
+- Naming one tool installs what it needs first: `jat install node` on a new
+  machine installs `fnm`, then node. `--show` lists those steps too.
 - Installs run parents first, stream each command's output, carry on past a
   failure, and skip anything that needed the failed tool.
 

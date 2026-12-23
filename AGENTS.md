@@ -33,6 +33,7 @@ stand-in `op` in `test/testdata/`).
 | `tools.go` | the tool table: group, install methods, dependencies (`Needs`), installed check (`Bin`/`App`, plus `Check` where presence is not enough) |
 | `installers.go` | the user's layer over `tools.go`: their installers and per-tool defaults from config, and the `install` subcommands that edit them |
 | `plan.go` | dependency graph, installed detection, install order, dry-run plan and the run itself |
+| `reach.go` | where installers put tools that only a new terminal would find, so later steps of the same run find them |
 | `configs.go` | the curated list of config paths `migrate` may carry |
 | `transfer.go` | bundle format, the serialiser, and the entry-name guard |
 | `migrate.go` | the `migrate` wizard, `send`, and its transports (file, 1password) |
