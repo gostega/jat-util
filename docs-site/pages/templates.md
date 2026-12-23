@@ -50,7 +50,7 @@ keys: shift+right a s
 @ On this machine, if applied | `tab` shows the other view: what applying the template would do to this computer.
 @ ■ my-mac | Copying takes nothing away from the template you copied from.
 @ + right-click-action = paste | Added lines are marked `+`. Lines that would go are marked `-`.
-@ enter save | `enter` saves both templates. `esc` goes back with your changes still there.
+@ enter save | `enter` saves. `esc` goes back with your changes still there.
 ```
 
 ## Apply one

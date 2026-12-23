@@ -12,7 +12,7 @@ run: jat shell zsh --show
 
 Run it without `--show` to make the change. The system asks for your password, and new terminal windows use the new shell.
 
-On a Mac, `jat install bash` gets a current version. The one that comes with macOS is from 2007, and jat won't switch you to it.
+On a Mac, `jat install bash` gets a current version. The one that comes with macOS is a very old 3.2, and jat won't switch you to it.
 
 ## Tidy the Dock
 

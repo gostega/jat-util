@@ -40,7 +40,7 @@ func renderPage(md string, rec *recorder) (string, error) {
 	for i, m := range append(found, []int{len(md), len(md)}) {
 		var b bytes.Buffer
 		errs[2*i] = goldmark.Convert([]byte(md[at:m[0]]), &b)
-		parts[2*i], at = b.String(), m[1]
+		parts[2*i], at = strings.ReplaceAll(b.String(), "<pre>", codeBlock), m[1]
 		if i < len(found) {
 			wg.Go(func() {
 				parts[2*i+1], errs[2*i+1] = block(md[m[2]:m[3]], strings.TrimSpace(md[m[4]:m[5]]), md[m[6]:m[7]], rec)
@@ -51,9 +51,12 @@ func renderPage(md string, rec *recorder) (string, error) {
 	out := strings.Join(parts, "\n")
 	out = strings.ReplaceAll(out, "<blockquote>\n<p>", `<p class="lede">`)
 	out = strings.ReplaceAll(out, "</p>\n</blockquote>", "</p>")
-	out = strings.ReplaceAll(out, "<pre>", `<pre class="try" tabindex="0">`)
 	return out, errors.Join(errs...)
 }
+
+// codeBlock opens commands to type and what they print. Recorded screens are
+// drawn by figure, whose own <pre> must not get this one's padding.
+const codeBlock = `<pre class="try" tabindex="0">`
 
 func block(kind, name, body string, rec *recorder) (string, error) {
 	sc, err := parseScene(name, body)
@@ -65,7 +68,7 @@ func block(kind, name, body string, rec *recorder) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return "<pre>" + html.EscapeString("$ "+sc.run+"\n"+out) + "</pre>", nil
+		return codeBlock + "<code>" + html.EscapeString("$ "+sc.run+"\n"+out) + "</code></pre>", nil
 	}
 	if sc.cols == 0 || len(sc.notes) == 0 {
 		return "", fmt.Errorf("scene %s needs a size and at least one @ note", name)

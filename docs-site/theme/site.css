@@ -51,6 +51,13 @@ dialog .term{font-size:15px}
 .notes a.pin{position:relative;margin-top:2px;background:var(--surface);color:var(--ink);border:2px solid var(--accent);text-decoration:none}
 .notes a.pin::after{content:"";position:absolute;inset:-13px}
 .notes li{min-height:32px}
+.doc p,.doc ul,.doc ol{max-width:70ch}.doc li{margin:6px 0}
+.doc .notes{list-style:none;margin:0;padding:0;max-width:840px}.doc .notes li{margin:0}
+.next{margin:56px 0 24px;border-top:1px solid var(--rule);padding-top:18px}
+.try{width:fit-content;min-width:min(100%,60ch);max-width:100%}
+.try code{background:none;padding:0;border-radius:0;font:inherit;overflow-wrap:normal}
+/* Without this the font joins "|-" into one symbol. */
+.try,.term,code,.figmeta{font-variant-ligatures:none}
 .site{display:flex;gap:4px 22px;align-items:center;overflow-x:auto;border-bottom:1px solid var(--rule);margin-bottom:28px}
 .site a{flex:none;display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-decoration:none}
 .site a:hover{color:var(--ink)}.site a:first-child{font-weight:600;color:var(--ink)}

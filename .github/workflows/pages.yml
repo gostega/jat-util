@@ -1,0 +1,57 @@
+name: pages
+
+# The docs go live with each release, so they describe the version people
+# download. Run by hand to publish main in between.
+on:
+  push:
+    tags: ["v*", "!v*-rc*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the version on every page comes from the tags
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: docs-site/go.mod
+          cache-dependency-path: docs-site/go.sum
+      - run: go run . -out _site -run "$RUN"
+        working-directory: docs-site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs-site/_site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # Passes only when the live site serves this commit, from this run.
+      - name: Check the live site
+        env:
+          URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          want=$(git rev-parse HEAD)
+          for _ in $(seq 20); do
+            got=$(curl -fsS "${URL}version.json?$RANDOM" || true)
+            if [ "$(jq -r .commit <<<"$got")" = "$want" ] && [ "$(jq -r .run <<<"$got")" = "$RUN" ]; then
+              curl -fsS -o /dev/null "${URL}install.html"
+              echo "$got"; exit 0
+            fi
+            sleep 6
+          done
+          echo "live site is not serving $want from this run: $got"; exit 1

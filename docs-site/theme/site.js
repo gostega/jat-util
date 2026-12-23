@@ -97,3 +97,9 @@
   }
   dlg.querySelector(".closebtn").onclick = () => dlg.close();
 }
+
+// The menu scrolls sideways on a phone; start it at the current page.
+{
+  const nav = document.querySelector(".site"), here = nav.querySelector("[aria-current]");
+  if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.clientWidth) / 2;
+}
