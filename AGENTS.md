@@ -59,6 +59,10 @@ stand-in `op` in `test/testdata/`).
 | `releasenotes.go` | the CHANGELOG.md section on its way to the tag: draft, settle the gaps (editor, or `--yes`), commit, the tag message |
 | `changelog.go` | `jat changelog`, and the section built from commit trailers; where a section goes in CHANGELOG.md |
 
+`docs_test.go` fails when a reader-facing file (any Markdown, `examples/`,
+`cli/templates/`; not this one) names something private. Leaks by shape are
+checked everywhere; private terms come from a list outside the repo and that
+half skips without it. Never copy those terms in here.
 `cli/*_test.go` are the unit tests; `TestEveryToolResolvesSomewhere` fails if
 a seeded tool cannot resolve on any profile, so dead table rows are caught.
 `test/*_test.go` are the black-box tests; they take ~10 s because they drive
