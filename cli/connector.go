@@ -33,6 +33,13 @@ type Connector interface {
 	// Available reports whether the CLI is installed and signed in, with a
 	// message saying what to do about it when not.
 	Available() error
+	// State is how far signing in has got, found without prompting anyone.
+	State() (authState, error)
+	// SignIn takes it from there to ready, letting the manager ask for what
+	// it needs itself. ctrl+c at its prompt is errPromptCancelled.
+	SignIn(from authState) error
+	// Guide is this manager's half of what the setup screen says.
+	Guide() setupGuide
 	// Vaults lists the vaults a person could choose from. May be one entry
 	// for a manager with no vault concept.
 	Vaults() ([]VaultRef, error)
@@ -114,7 +121,8 @@ func jatWrote(it storedItem, vault VaultRef) (vaultBundle, bool) {
 	return vaultBundle{Item: it, Key: m[1], Host: m[2], User: m[3], Created: it.Created}, true
 }
 
-var connectors = []Connector{onePassword{}, bitwarden{}}
+// In the order they are offered.
+var connectors = []Connector{bitwarden{}, onePassword{}}
 
 func connectorNamed(name string) (Connector, error) {
 	for _, c := range connectors {
@@ -138,7 +146,7 @@ func connectorNames() []string {
 func installedConnectors() []Connector {
 	var out []Connector
 	for _, c := range connectors {
-		if _, err := lookPath(cliFor(c)); err == nil {
+		if haveCLI(c) {
 			out = append(out, c)
 		}
 	}

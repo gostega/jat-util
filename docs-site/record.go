@@ -134,6 +134,14 @@ func (s *sandbox) fill(r *recorder, home string) error {
 	if err := os.CopyFS(s.home, os.DirFS(filepath.Join(r.src, "homes", home))); err != nil {
 		return err
 	}
+	if b, err := os.ReadFile(filepath.Join(s.home, "without")); err == nil {
+		os.Remove(filepath.Join(s.home, "without"))
+		for _, name := range strings.Fields(string(b)) {
+			if err := os.Remove(filepath.Join(s.bin, name)); err != nil {
+				return fmt.Errorf("homes/%s/without: %w", home, err)
+			}
+		}
+	}
 	if b, err := os.ReadFile(filepath.Join(s.home, "bundle.json")); err == nil {
 		os.Remove(filepath.Join(s.home, "bundle.json"))
 		if err := writeBundle(b, filepath.Join(r.src, "homes"), s.home); err != nil {

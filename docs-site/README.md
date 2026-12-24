@@ -42,6 +42,7 @@ An `output` block takes `home`, `dir` and `run`, and shows what the command prin
 Everything runs as Sam, whose files are in `homes/`. All of it is invented, and must stay that way: this site is public.
 
 - `homes/<name>/setup.sh` runs before the command, if there is one. `repo` uses it to make a git repo.
+- `homes/<name>/without` names tools that machine doesn't have, such as `bw`.
 - `homes/<name>/bundle.json` asks for a bundle made from another home.
 - `stand-ins/` holds pretend versions for tools a page needs but shouldn't really run, such as Bitwarden's `bw`.
 - PATH holds only jat, those and a few basics (`record.go` lists them), so a page never shows what is installed on the machine that built it.

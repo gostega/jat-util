@@ -309,9 +309,12 @@ jat migrate inspect --key 7f3a
 ```
 
 - 1Password (`op`) and Bitwarden (`bw`) are supported. On a terminal, the
-  first send or receive walks through setup: pick the manager, say yes to
-  installing its CLI (`jat install bw` / `op`) if it is missing, sign in,
-  and carry on. Without a terminal nothing is asked or installed.
+  first send or receive opens a setup screen: choose the manager, install its
+  CLI if it is missing, sign in, choose the vault. It shows what is done, what
+  is next and why, and `y` shows the commands to do a step yourself. A step
+  already done is never asked for again, and a Bitwarden that is only locked
+  goes straight to its own prompt. Without a terminal nothing is asked or
+  installed.
 - With one CLI installed that manager is used; `--manager 1password|bitwarden`
   on `jat vault set` picks the other. `--transport 1password` /
   `--transport bitwarden` also work, as spellings of `vault` that must match

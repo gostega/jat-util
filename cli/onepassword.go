@@ -53,6 +53,36 @@ var opExec = func(args ...string) ([]byte, error) {
 
 func opRun(args ...string) ([]byte, error) { return runAllowed("op", opAllowed, opExec, args...) }
 
+// State cannot tell: op has no answer that does not go through its app, which
+// may put a prompt in front of the person.
+func (onePassword) State() (authState, error) { return authUnknown, nil }
+
+func (o onePassword) SignIn(authState) error {
+	fmt.Fprintln(os.Stderr, "Waiting for 1Password. If its app asks, approve jat there.")
+	return o.Available()
+}
+
+func (onePassword) Guide() setupGuide {
+	approve := signInGuide{
+		Title: "1Password will ask you to approve jat",
+		Body: []string{
+			"Press enter, then approve jat in the *1Password app*, with your fingerprint or password. You type nothing in this terminal.",
+			"The app has to be running, with this setting on: Settings → Developer → Integrate with 1Password CLI.",
+		},
+		Facts:  [][2]string{{"program", "op"}, {"command", "op vault list"}, {"jat gets", "the names of your vaults"}},
+		Enter:  "ask 1Password",
+		Failed: "1Password did not let jat in",
+		State:  "not approved",
+	}
+	return setupGuide{
+		Needs:    "You approve jat in the 1Password app.",
+		SignIn:   "Approve in 1Password",
+		Asks:     map[authState]signInGuide{authUnknown: approve},
+		Stored:   "one document, tagged jat-migrate",
+		SignedIn: "approved",
+	}
+}
+
 // Available only checks the binary is there: op signs in through its
 // desktop app on first use, so there is no session state to test up front.
 func (onePassword) Available() error {

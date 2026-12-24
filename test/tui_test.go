@@ -363,3 +363,70 @@ esac
 		t.Errorf("the session key was printed:\n%s", out)
 	}
 }
+
+// Setting Bitwarden up from signed out, through a wrong password. The setup
+// screen must be gone before Bitwarden's prompt appears: inside a jat screen
+// it looks like jat asking.
+func TestVaultSetupWizard(t *testing.T) {
+	bin, home := t.TempDir(), t.TempDir()
+	bw := `#!/bin/sh
+case "$1" in
+--version) echo 2026.9.0;;
+status) s=unauthenticated
+  case "$*" in *--session*) s=unlocked;; esac
+  echo '{"userEmail":"sam@example.test","userId":"u1","status":"'$s'"}';;
+login) printf '? Master password: ' >&2; read -r p
+  [ "$p" = leave ] && exit 0 # what the real one does on ctrl+c
+  [ "$p" = right ] || { echo 'Username or password is incorrect.' >&2; exit 1; }
+  echo KEY-abc123;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "bw"), []byte(bw), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, home, map[string]string{".zshrc": "export A=1\n"})
+	has := func(frame string, want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if !strings.Contains(plain(frame), w) {
+				t.Fatalf("%q is missing:\n%s", w, plain(frame))
+			}
+		}
+	}
+	const enterScreen, leaveScreen = "\x1b[?1049h", "\x1b[?1049l"
+
+	s := startTUIPath(t, home, bin+":/usr/bin:/bin", 120, 30, "migrate", "send", "--transport", "bitwarden")
+	has(s.all.String(), "Set up a password manager", "bw 2026.9.0", "Bitwarden will ask for your email and master password", filepath.Join(bin, "bw"))
+
+	s.key(enter)
+	f := s.key("leave" + enter)
+	has(f, "Bitwarden will ask for your email and master password")
+	if strings.Contains(plain(f), "Press any key") {
+		t.Error("leaving the prompt was treated as a failure")
+	}
+
+	f = s.key(enter)
+	has(f, "Bitwarden asks next, not jat.", "Master password:")
+	if i, j := strings.Index(f, leaveScreen), strings.Index(f, "Master password:"); i < 0 || i > j || strings.Contains(f[i:j], enterScreen) {
+		t.Fatalf("Bitwarden's prompt came up inside the jat screen:\n%q", f)
+	}
+
+	f = s.key("wrong" + enter)
+	has(f, "Username or password is incorrect.", "back in jat", "Press any key")
+	if strings.Contains(f, enterScreen) {
+		t.Fatal("the screen came back over a message nobody had read")
+	}
+	has(s.key(" "), "Bitwarden did not let jat in", "✗ Sign in", "enter try again")
+
+	has(s.key("y"), "export BW_SESSION=$(bw login --raw)", "jat migrate send --transport bitwarden")
+	s.key("y")
+	s.key(enter)
+	has(s.key("right"+enter), "Bitwarden is ready", "sam@example.test", "jat migrate receive --transport vault")
+	has(s.key(enter), "What should leave this machine?")
+	if out := s.all.String(); strings.Contains(out, "KEY-abc123") {
+		t.Error("the session key was printed")
+	}
+	if got := readFile(t, filepath.Join(home, ".jat", "config.json")); !strings.Contains(got, `"u1"`) || strings.Contains(got, "KEY-abc123") {
+		t.Errorf("config: %s", got)
+	}
+}

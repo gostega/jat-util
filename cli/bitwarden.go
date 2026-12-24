@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
@@ -116,33 +117,76 @@ func bwState() (bwStatus, error) {
 	return st, nil
 }
 
-// Available needs an unlocked session. A shell-exported BW_SESSION is used
-// as found; otherwise, on a terminal, jat signs in or unlocks for this run
-// (see the type comment).
-func (bitwarden) Available() error {
+// State reads bw's own status, which never prompts.
+func (bitwarden) State() (authState, error) {
 	// No LookPath here: bwExec does that, and a test with a stand-in bwExec
 	// must not depend on whether the machine running it has bw installed
 	// (it did, and passed locally while failing in CI — 2026-09-23).
 	st, err := bwState()
 	if err != nil {
-		return err
+		return authUnknown, err
 	}
 	switch st.Status {
 	case "unlocked":
-		return nil
+		return authReady, nil
 	case "locked":
-		if !stdinIsTerminal() {
-			return errors.New("Bitwarden is locked — run: export BW_SESSION=$(bw unlock --raw)")
-		}
-		return bwSessionForThisRun("unlock", bwUnlock)
+		return authLocked, nil
 	case "unauthenticated":
-		if !stdinIsTerminal() {
-			return errors.New("not signed in to Bitwarden — run: bw login, then try again")
-		}
-		return bwSessionForThisRun("login", bwLogin)
-	default:
-		return fmt.Errorf("bw status reports %q, which jat does not understand", st.Status)
+		return authSignedOut, nil
 	}
+	return authUnknown, fmt.Errorf("bw status reports %q, which jat does not understand", st.Status)
+}
+
+func (bitwarden) SignIn(from authState) error {
+	if from == authLocked {
+		return bwSessionForThisRun("unlock", bwUnlock)
+	}
+	return bwSessionForThisRun("login", bwLogin)
+}
+
+func (bitwarden) Guide() setupGuide {
+	ask := func(verb, what string) signInGuide {
+		return signInGuide{
+			Title: "Bitwarden will ask for your " + what,
+			Body: []string{
+				"Press enter and this screen closes. Bitwarden's own program starts, and *Bitwarden asks, not jat*. What you type goes straight to it.",
+			},
+			Facts:  [][2]string{{"program", "bw"}, {"command", "bw " + verb}, {"jat gets", "a temporary key, kept until jat exits"}},
+			Enter:  "start Bitwarden's prompt",
+			Self:   "export BW_SESSION=$(bw " + verb + " --raw)",
+			Failed: "Bitwarden did not let jat in",
+			State:  map[string]string{"login": "not signed in", "unlock": "still locked"}[verb],
+		}
+	}
+	return setupGuide{
+		Needs:    "Needs a Premium account: the bundle is stored as an attachment.",
+		AsksHere: true,
+		SignIn:   "Sign in",
+		Asks: map[authState]signInGuide{
+			authUnknown:   ask("login", "email and master password"),
+			authSignedOut: ask("login", "email and master password"),
+			authLocked:    ask("unlock", "master password"),
+		},
+		Stored:   "one secure note, in a folder called jat-migrate",
+		SignedIn: "until jat exits",
+	}
+}
+
+// Available needs an unlocked session. A shell-exported BW_SESSION is used
+// as found; otherwise, on a terminal, jat signs in or unlocks for this run
+// (see the type comment).
+func (b bitwarden) Available() error {
+	st, err := b.State()
+	if err != nil || st == authReady {
+		return err
+	}
+	if stdinIsTerminal() {
+		return b.SignIn(st)
+	}
+	if st == authLocked {
+		return errors.New("Bitwarden is locked — run: export BW_SESSION=$(bw unlock --raw)")
+	}
+	return errors.New("not signed in to Bitwarden — run: bw login, then try again")
 }
 
 // bwSessionForThisRun runs a bw command that prints a session key, with the
@@ -157,7 +201,9 @@ func bwSessionForThisRun(verb string, run func() ([]byte, error)) error {
 	}
 	key := strings.TrimSpace(string(out))
 	if key == "" {
-		return fmt.Errorf("bw %s returned no session key", verb)
+		// What bw does on ctrl+c at its prompt: exit 0 and print nothing
+		// (2026.9.0, seen 2026-12-24).
+		return errPromptCancelled
 	}
 	bwSession = key
 	st, err := bwState()
@@ -216,10 +262,24 @@ func bwPrompting(verb string) ([]byte, error) {
 	cmd := exec.Command("bw", verb, "--raw")
 	cmd.Stdin, cmd.Stderr = os.Stdin, os.Stderr
 	out, err := cmd.Output()
+	if stoppedByCtrlC(err) {
+		return nil, errPromptCancelled
+	}
 	if err != nil {
 		return nil, fmt.Errorf("bw %s: %w", verb, err)
 	}
 	return out, nil
+}
+
+// stoppedByCtrlC tells a person leaving a prompt from a prompt that failed.
+// A program that catches ctrl+c itself exits 130 by convention.
+func stoppedByCtrlC(err error) bool {
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return false
+	}
+	ws, ok := exit.Sys().(syscall.WaitStatus)
+	return exit.ExitCode() == 130 || ok && ws.Signaled() && ws.Signal() == syscall.SIGINT
 }
 
 // bwReceive downloads what a Bitwarden Send link holds to dest. It is not on
