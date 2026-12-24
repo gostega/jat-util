@@ -1,26 +1,40 @@
 # jat-util
-`jat` is a general-purpose machine utility: one binary for installing tools,
-managing configs, moving between machines, and whatever other housekeeping
-jobs turn out to be worth a subcommand. Migration is one function among many.
 
-Current subcommands: `init`, `install`, `list`, `migrate` (`send`, `receive`,
-`inspect`, `cleanup`), `template`, `shell`, `vault`, `mac` (`dock-clean`,
-`default`), `update`, `release`, `changelog`, `version`.
+**Docs, with annotated screens: [gostega.github.io/jat-util](https://gostega.github.io/jat-util/)**
+
+`jat` is one binary for setting up and looking after a machine, on macOS and
+Linux. It installs tools, manages configs and templates, moves settings between
+machines, and releases repos. Add `--show` to an `install`, `migrate`, `shell`
+or `mac` command to see what it would do without doing it.
+
+| Command | What it does | Guide |
+|---|---|---|
+| `jat init` | choose this machine's profile (`macos`, `debian`, ...), once | |
+| `jat install`, `jat list` | install tools and what they need; list what jat knows | [Install](https://gostega.github.io/jat-util/install.html) |
+| `jat migrate` `send`, `receive`, `inspect`, `cleanup` | move config between machines | [Move](https://gostega.github.io/jat-util/move.html) |
+| `jat template` `list`, `edit`, `add-dir`, `remove-dir` | keep a setup to rebuild from | [Templates](https://gostega.github.io/jat-util/templates.html) |
+| `jat vault` | choose the password manager that carries a bundle | [Password managers](https://gostega.github.io/jat-util/password-managers.html) |
+| `jat shell`, `jat mac` `dock-clean`, `default` | login shell, Dock, macOS defaults | [Shell and Mac](https://gostega.github.io/jat-util/shell-and-mac.html) |
+| `jat release`, `jat changelog` | release any GitHub repo, with notes from its commits | [Release](https://gostega.github.io/jat-util/release.html) |
+| `jat update`, `jat version` | update jat itself; what is installed | |
+
+[Reference](https://gostega.github.io/jat-util/reference.html) has the full help and every tool jat knows.
 
 ## INSTALL
 
 Prebuilt binaries for macOS and Linux are attached to each
 [release](https://github.com/gostega/jat-util/releases); no account needed.
-Download the one for your machine and let it install itself:
+This picks the one for your machine and lets it install itself:
 
 ```sh
-curl -fsSL -o jat https://github.com/gostega/jat-util/releases/latest/download/jat-darwin-arm64
+os=$(uname -s | tr A-Z a-z) arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSL -o jat "https://github.com/gostega/jat-util/releases/latest/download/jat-$os-$arch"
 chmod +x jat
 ./jat install --self
 ```
 
-Assets: `jat-darwin-arm64` (Apple silicon), `jat-darwin-amd64`,
-`jat-linux-arm64`, `jat-linux-amd64`.
+Assets, to download by hand: `jat-darwin-arm64` (Apple silicon),
+`jat-darwin-amd64` (Intel Mac), `jat-linux-amd64`, `jat-linux-arm64`.
 
 `install --self` copies the binary into the first of `~/.local/bin`,
 Homebrew's `bin` or `/usr/local/bin` that is on your PATH and writable. If
@@ -60,13 +74,8 @@ jat install --all            # everything jat knows that is not installed yet
 jat install --all --dry-run  # the plan, in dependency order, running nothing (--preview, --show)
 ```
 
-- The menu has a tab per group (Apps, Package managers, CLI tools, Runtimes,
-  Other) plus All; `tab`/`shift+tab` switch. Rows are drawn as the dependency
-  tree: casks and formulae under `homebrew`, runtimes under `fnm` or `mise`, npm tools
-  under `node`. Ticking a tool ticks what it needs (shown in amber);
-  unticking it lets go of anything nothing else needs.
-- Tools already on this machine are marked `installed`, greyed and left out
-  of `ctrl+a` / `ctrl+t` (invert), though you can tick one to reinstall.
+- The menu groups tools in tabs and draws what each one needs as a tree. Ticking
+  a tool ticks what it needs. Tools already here are marked `installed`.
 - Manual and App Store tools can be ticked; they are listed with their URLs
   at the end of the run instead of being executed.
 - Naming one tool installs what it needs first: `jat install node` on a new
@@ -111,7 +120,8 @@ that matches the remote. It needs only jat, git and `gh`.
 
 ```sh
 jat changelog                 # what the next release's notes will say; changes nothing
-jat release minor             # draft the CHANGELOG.md section, then tag and push
+jat release                   # draft the CHANGELOG.md section, then tag and push
+jat release minor             # patch if you don't say; or minor, or major
 jat release patch --yes       # no questions; an unfinished section is written marked
 jat release --no-changelog    # just the tag, as before
 ```
@@ -148,7 +158,7 @@ jat release --no-changelog    # just the tag, as before
 - `--show` prints the exact command that would run instead of running it.
   For `--curlscript` it also prints the official installer page URL, so the
   operator can verify the script hasn't changed before trusting it.
-- Add your own installers, or change a tool's default, without a jat release.
+- [Add your own installers](https://gostega.github.io/jat-util/installers.html), or change a tool's default, without a jat release.
   They live in `~/.jat/config.json` and sit between the built-in default and
   `--<method>`:
 
@@ -182,30 +192,23 @@ jat migrate receive jat-migrate-7f3a.tar.gz [--show] [--all]
 jat migrate receive '<bitwarden-send-link>'   # or straight from a Send
 ```
 
-- Only paths named in `configs.go` travel. Secrets (keys, tokens) are left out
+- Only paths named in `configs.go` travel. [Secrets](https://gostega.github.io/jat-util/secrets.html) (keys, tokens) are left out
   unless `--include-secrets`, and are never ticked by default.
 - `receive` compares each incoming file with the one on disk and marks every
   item `absent`, `identical` or `differs`. `identical` arrives unticked;
   `differs` means ticking it overwrites a file that changed on this machine.
 - A bundle is treated as untrusted input: an entry that would land outside
   `$HOME` refuses the whole bundle before anything is written.
-- In the picker, `→` opens a preview of the row under the cursor: on receive
-  a diff of what would change, on send the file as it is here; directories
-  show as a tree. Below 100 columns the preview takes the whole screen
-  (`←`, `q` or `esc` return). Secret items show file names and states only,
-  never contents; set `"preview": {"hideSecretNames": true}` in
-  `~/.jat/config.json` to hide the names too.
-- The file view in the pane is syntax-coloured for the formats jat carries
-  (shell, INI/gitconfig, TOML, JSON, YAML, ssh_config, key = value).
-  Diffs stay red/green only.
+- In the picker, `→` previews the row under the cursor: a diff on receive, the
+  file as it is here on send. Secret items show file names only, never contents;
+  `"preview": {"hideSecretNames": true}` in `~/.jat/config.json` hides the names
+  too.
 - `inspect` never prints file contents.
-- **Through a Bitwarden Send:** upload the bundle as a file Send from the
-  browser extension or web vault (file Sends need Premium), then give `receive`
-  the link on the new machine. That machine needs the `bw` tool, which jat
-  offers to install, but no account, sign-in or master password. Quote the
-  link, as it contains a `#`; to keep it out of your shell history, run plain
-  `jat migrate receive` and paste it when asked. If the Send has a password,
-  `bw` asks for it. jat never prints or saves the link.
+- **Through a Bitwarden Send:** upload the bundle as a file Send (needs Premium),
+  then give `receive` the link. The new machine needs the `bw` tool, which jat
+  offers to install, but no account or sign-in. Quote the link, as it contains a
+  `#`, or run plain `jat migrate receive` and paste it when asked, which keeps it
+  out of your shell history. jat never prints or saves the link.
 - A file `receive` overwrites is kept beside it as `<name>.pre-jat-<key>`.
   `jat migrate cleanup` opens a menu of everything that can be tidied — those
   backups, and migrations still sitting in your password manager — shows
@@ -275,29 +278,17 @@ jat template add-dir ~/dotfiles/templates      # another folder to find template
 
 #### Two templates side by side
 
-`jat template edit [<left>] [<right>]` shows two templates next to each other
-and moves things between them. Leave a name out to choose one, or to start a
-new template. Built-ins can be copied from, not changed.
+`jat template edit [<left>] [<right>]` compares two templates. Copy
+(`shift+→`, `shift+←`), move (`m`) or remove (`x`) files and steps, or open a
+file with `enter` and do the same line by line. Leave a name out to choose one,
+or to start a new template. Built-ins can be copied from, not changed.
 
-- The list holds everything either side has: files, steps, conditions and
-  what it is built on. `=` is the same, `≠` differs, `→` is only on the left,
-  `←` only on the right.
-- `shift+→` and `shift+←` copy the item under the cursor across; `m` moves it,
-  `x` removes it from the side you are on (`←`/`→`). `enter` opens a file,
-  and the same keys then work line by line.
-- `space` ticks several, `a` ticks all. Ticking changes nothing: the next key
-  acts on everything ticked. Inside a file, `a` ticks only missing lines, never
-  settings the two sides give different values.
 - Copying onto a different file asks first: add the missing lines, or replace
   it, naming what would be lost.
 - `l` shares a file: it goes to one shared folder and both templates link to
-  it, so changing it once changes both. jat asks for the folder once and
-  remembers it. `o` gives a template its own copy again.
-- `e` opens a file in `$VISUAL` or `$EDITOR`, `u`/`U` undo and redo, `/`
-  filters, `?` lists every key.
-- `p` previews the change to each template, and what applying it would do on
-  this machine. `s` shows the same preview, then saves. Nothing is written
-  before that, and a template that would not load is not saved.
+  it, so changing it once changes both. `o` gives a template its own copy again.
+- `s` previews the change, then saves. Nothing is written before that, and a
+  template that would not load is not saved. `?` lists every key.
 
 ### Through a password manager instead of a file
 
@@ -310,11 +301,8 @@ jat migrate inspect --key 7f3a
 
 - 1Password (`op`) and Bitwarden (`bw`) are supported. On a terminal, the
   first send or receive opens a setup screen: choose the manager, install its
-  CLI if it is missing, sign in, choose the vault. It shows what is done, what
-  is next and why, and `y` shows the commands to do a step yourself. A step
-  already done is never asked for again, and a Bitwarden that is only locked
-  goes straight to its own prompt. Without a terminal nothing is asked or
-  installed.
+  CLI if it is missing, sign in, choose the vault. `y` shows the commands to do a
+  step yourself. Without a terminal nothing is asked or installed.
 - With one CLI installed that manager is used; `--manager 1password|bitwarden`
   on `jat vault set` picks the other. `--transport 1password` /
   `--transport bitwarden` also work, as spellings of `vault` that must match
@@ -330,8 +318,8 @@ jat migrate inspect --key 7f3a
 - jat only ever opens items carrying both its title pattern and its own
   mark, and it cannot run `op item get`, `op read`, `bw get item` or
   `bw get password` at all.
-- Bitwarden has no desktop-app hand-off, so when its vault is locked jat runs
-  `bw unlock` for you, or `bw login` when you are not signed in. **The password
+- When Bitwarden is locked jat runs `bw unlock` for you, or `bw login` when you
+  are not signed in. **The password
   prompt is Bitwarden's, not jat's**, and jat labels it so: what you type goes
   straight to `bw`. jat gets back a temporary session key and keeps it in memory
   for that one run. To do it yourself, export `BW_SESSION` first and jat uses it.
