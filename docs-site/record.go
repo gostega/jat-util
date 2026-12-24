@@ -106,7 +106,7 @@ func (r *recorder) sandbox(home string) (*sandbox, error) {
 	if s.home == "" || len(s.home) != len(shownHome) || len(s.bin) != len(shownBin) {
 		return nil, errors.New("could not make a sandbox in /tmp")
 	}
-	s.env = []string{"HOME=" + s.home, "PATH=" + s.bin, "USER=sam", "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TZ=UTC"}
+	s.env = []string{"HOME=" + s.home, "PATH=" + s.bin, "USER=sam", "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TZ=UTC", "HOMEBREW_PREFIX=/nonexistent"}
 	if err := s.fill(r, home); err != nil {
 		s.close()
 		return nil, err

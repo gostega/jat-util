@@ -36,7 +36,7 @@ func startTUI(t *testing.T, home string, cols, rows int, args ...string) *tui {
 func startTUIPath(t *testing.T, home, path string, cols, rows int, args ...string) *tui {
 	t.Helper()
 	cmd := exec.Command(jat, args...)
-	cmd.Env = []string{"HOME=" + home, "PATH=" + path, "TERM=xterm-256color"}
+	cmd.Env = []string{"HOME=" + home, "PATH=" + path, "TERM=xterm-256color", noBrew}
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: uint16(rows), Cols: uint16(cols)})
 	if err != nil {
 		t.Skipf("no pty available: %v", err)

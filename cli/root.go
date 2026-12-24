@@ -238,6 +238,11 @@ func cmdInstall(args []string) error {
 		if err != nil {
 			return err
 		}
+		tbl = withMethod(tbl, name, override)
+		steps, missing, err := buildNamedPlan(tbl, name, cfg.Profile)
+		if err != nil {
+			return err
+		}
 		if plan {
 			fmt.Printf("tool:    %s\nprofile: %s\nmethod:  %s\n", name, cfg.Profile, method)
 			if tool.Installer != "" && method == tool.Prefer {
@@ -254,6 +259,18 @@ func cmdInstall(args []string) error {
 			if deps := toolDeps(tbl, name, cfg.Profile); len(deps) > 0 {
 				fmt.Printf("needs:   %s\n", strings.Join(deps, ", "))
 			}
+			if cmd != "" {
+				for _, st := range missing {
+					switch {
+					case st.NoWay:
+						fmt.Printf("missing: %s, and jat cannot install it here (%s), so nothing would run\n", st.Name, st.Skip)
+					case st.Manual:
+						fmt.Printf("missing: %s, which has to be installed by hand first: %s\n", st.Name, orUnknown(st.Docs))
+					default:
+						fmt.Printf("first:   %s is not here yet, so this runs first:\n         %s\n", st.Name, st.Cmd)
+					}
+				}
+			}
 			return nil
 		}
 		if cmd == "" {
@@ -262,6 +279,12 @@ func cmdInstall(args []string) error {
 				fmt.Printf("Get it here: %s\n", tool.Docs)
 			}
 			return nil
+		}
+		if len(missing) > 0 {
+			return runPlan(tbl, steps, cfg.Profile)
+		}
+		for _, st := range steps {
+			reach(tbl, st.Name)
 		}
 		fmt.Printf("$ %s\n", cmd)
 		c := exec.Command("sh", "-c", cmd)

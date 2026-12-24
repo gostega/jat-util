@@ -30,12 +30,16 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// noBrew keeps a Homebrew the machine has off PATH, as GitHub's runners do,
+// from counting as installed.
+const noBrew = "HOMEBREW_PREFIX=/nonexistent"
+
 // run executes jat with HOME pointed at home and stdin closed (no terminal),
 // returning combined output. Extra env entries are appended.
 func run(t *testing.T, home string, env []string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.Command(jat, args...)
-	cmd.Env = append([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "TERM=dumb"}, env...)
+	cmd.Env = append([]string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "TERM=dumb", noBrew}, env...)
 	cmd.Stdin = nil
 	out, err := cmd.CombinedOutput()
 	return string(out), err
