@@ -5,6 +5,30 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.10.0 — 2026-12-24
+
+### Added
+
+- `jat release patch` notices when the notes add a feature and offers to release the next minor instead.
+- `jat template edit` shows two templates side by side and copies, moves or shares files, lines and steps between them; `jat template add-dir` adds another folder of templates.
+- `jat migrate receive` takes a Bitwarden Send link, with no Bitwarden account or sign-in needed on the receiving machine.
+- jat has a docs site, with annotated screens recorded from real runs.
+- Sending or receiving through a password manager for the first time opens a setup wizard that shows each step, says when Bitwarden is the one asking for your password, and lets you retry or do a step yourself.
+
+### Changed
+
+- When Bitwarden asks for your master password, jat now says clearly that the prompt is Bitwarden's own and that jat never sees what you type.
+
+### Fixed
+
+- `jat shell bash` and templates no longer want to change the login shell on Debian when it is already bash (`/bin/bash` and `/usr/bin/bash` are the same file there).
+- The `ohmybash` template adds its `.bash_profile` only on macOS, and a template's `when` no longer blocks files in templates built on it.
+- `jat migrate` offers a Ghostty config kept in Application Support on macOS, and says when another Ghostty config on this machine would override the one arriving.
+- Picking a tool jat cannot install on your system is reported as failed, not as already there.
+- `jat install <tool>` installs what the tool needs first, and a tool installed earlier in a run is found by the next step, so `jat install node` works on a new machine.
+
+Upgrade: nothing to do
+
 ## v0.9.1 — 2026-12-23
 
 ### Added
