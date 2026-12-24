@@ -9,12 +9,13 @@ Every screen in these docs is a real run. Each numbered circle has a matching no
 ## Install it
 
 ```sh
-curl -fsSL -o jat https://github.com/gostega/jat-util/releases/latest/download/jat-linux-amd64
+os=$(uname -s | tr A-Z a-z) arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSL -o jat "https://github.com/gostega/jat-util/releases/latest/download/jat-$os-$arch"
 chmod +x jat
 ./jat install --self
 ```
 
-That is for Linux on an Intel or AMD machine. For others, change the end of the address: `jat-linux-arm64`, `jat-darwin-arm64` (a Mac with Apple silicon) or `jat-darwin-amd64` (an Intel Mac).
+The first line works out which download fits your machine. To pick it yourself, they are on the [releases page](https://github.com/gostega/jat-util/releases/latest).
 
 `install --self` puts jat on your PATH. If your shell needs a new line for that, it asks before adding it. Open a new terminal afterwards.
 
