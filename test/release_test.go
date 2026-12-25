@@ -370,3 +370,70 @@ func TestReleasePatchWithAFeatureOffersMinor(t *testing.T) {
 		}
 	})
 }
+
+// The suggested version is the last chance to get the number right, so on a
+// terminal it has to stand out. The colour stays on the screen.
+func TestReleaseWarnsInColourOnATerminalOnly(t *testing.T) {
+	const esc = "\x1b["
+	for _, c := range []struct {
+		name   string
+		env    []string
+		colour bool
+	}{
+		{"a terminal", []string{"TERM=xterm-256color"}, true},
+		{"NO_COLOR", []string{"TERM=xterm-256color", "NO_COLOR=1"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newRelRepo(t, "", feat)
+			cmd := exec.Command(jat, "release", "--repo", "o/r")
+			cmd.Dir, cmd.Env = r.dir, append(r.env, c.env...)
+			f, err := pty.Start(cmd)
+			if err != nil {
+				t.Skipf("no pty available: %v", err)
+			}
+			defer f.Close()
+			stuck := time.AfterFunc(20*time.Second, func() { cmd.Process.Kill() })
+			defer stuck.Stop()
+			var b strings.Builder
+			buf := make([]byte, 4096)
+			// Answered as each is asked, starting with the terminal library's
+			// own question about the background colour, which would otherwise
+			// swallow the rest. Then: switch, and release.
+			answers := [][2]string{{"\x1b[6n", "\x1b]11;rgb:0000/0000/0000\x1b\\\x1b[1;1R"}, {"[Y/n]", "y\r"}, {"[y/N/e=edit]", "y\r"}}
+			for {
+				n, err := f.Read(buf)
+				b.Write(buf[:n])
+				if len(answers) > 0 && strings.Contains(b.String(), answers[0][0]) {
+					f.Write([]byte(answers[0][1]))
+					answers = answers[1:]
+				}
+				if err != nil {
+					break
+				}
+			}
+			if err := cmd.Wait(); err != nil {
+				t.Fatalf("%v\n%s", err, &b)
+			}
+			_, out, _ := strings.Cut(b.String(), "\x1b[6n")
+			block := "\x1b[1;30;103m Release it as v0.2.0 instead? \x1b[0m [Y/n]"
+			if strings.Contains(out, block) != c.colour || strings.Contains(out, esc) != c.colour {
+				t.Errorf("want colour %v:\n%q", c.colour, out)
+			}
+			for what, text := range map[string]string{
+				"CHANGELOG.md": r.remoteGit("show", "main:CHANGELOG.md"),
+				"the tag":      r.remoteGit("for-each-ref", "refs/tags/v0.2.0", "--format=%(contents)"),
+			} {
+				if !strings.Contains(text, "tools: add a widget") || strings.Contains(text, esc) {
+					t.Errorf("%s:\n%q", what, text)
+				}
+			}
+		})
+	}
+
+	// Into a pipe there is none, whatever TERM says.
+	r := newRelRepo(t, "", feat)
+	r.env = append(r.env, "TERM=xterm-256color")
+	if out, err := r.jat("changelog"); err != nil || strings.Contains(out, esc) || !strings.HasPrefix(out, "## Unreleased\n\n### Added\n\n- tools: add a widget\n") {
+		t.Errorf("piped: %v\n%q", err, out)
+	}
+}

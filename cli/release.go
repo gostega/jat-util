@@ -85,25 +85,26 @@ func cmdRelease(args []string) error {
 	var next string
 	if current == "" {
 		next = firstRelease
-		fmt.Printf("No published releases yet — starting at %s\n", next)
+		fmt.Printf("No published releases yet — starting at %s\n", paintOut.version(next))
 	} else {
 		if next, err = bumpVersion(current, bump); err != nil {
 			return err
 		}
-		fmt.Printf("Release %s -> %s (%s)\n", current, next, bump)
+		fmt.Println(releaseLine(current, next, bump))
 	}
-	fmt.Printf("Repo:   %s\nRemote: %s\n\n", repo, *remote)
+	fmt.Printf("%s   %s\n%s %s\n\n", paintOut.dim("Repo:"), repo, paintOut.dim("Remote:"), *remote)
 
 	commits, err := commitsSince(current)
 	if err != nil {
 		return err
 	}
 	if len(commits) == 0 {
-		fmt.Println("No commits since the last release — this will tag the same commit again.")
+		fmt.Println(paintOut.caution("No commits since the last release — this will tag the same commit again."))
 	} else {
-		fmt.Printf("Commits to be released (%d):\n", len(commits))
+		fmt.Println(paintOut.bold(fmt.Sprintf("Commits to be released (%d):", len(commits))))
 		for _, c := range commits {
-			fmt.Printf("  %s\n", c)
+			hash, subject, _ := strings.Cut(c, " ")
+			fmt.Printf("  %s %s\n", paintOut.dim(hash), subject)
 		}
 	}
 	fmt.Println()
@@ -129,11 +130,12 @@ func cmdRelease(args []string) error {
 			if err != nil {
 				return err
 			}
+			wrong := fmt.Sprintf("the notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.", minor, next)
 			if *show && cl.write {
-				fmt.Printf("The notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
-				fmt.Printf("Without --yes, jat offers to switch. To see that one: jat release minor --show\n\n")
+				fmt.Println(paintOut.warning(wrong))
+				fmt.Printf("Without --yes, jat offers to switch. To see that one: %s\n\n", paintOut.command("jat release minor --show"))
 			} else if *yes || !cl.write {
-				fmt.Fprintf(os.Stderr, "warning: the notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
+				fmt.Fprintln(os.Stderr, paintErr.warning(wrong))
 				if !cl.write {
 					fmt.Fprintf(os.Stderr, "  %s already names %s, so it goes out as that; rename the section and run `jat release minor` to change it.\n\n", changelogFile, next)
 				} else {
@@ -141,15 +143,16 @@ func cmdRelease(args []string) error {
 					fmt.Fprintln(os.Stderr)
 				}
 			} else {
-				fmt.Printf("The notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
-				switchIt, err := askDefaultYes(fmt.Sprintf("Release it as %s instead?", minor))
+				fmt.Printf("%s\n\n", paintOut.warning(wrong))
+				switchIt, err := askDefaultYes(paintOut.block(fmt.Sprintf("Release it as %s instead?", minor)))
 				if err != nil {
 					return err
 				}
 				if switchIt {
 					cl.section = renameSection(cl.section, next, minor)
 					next, bump = minor, "minor"
-					fmt.Printf("\nRelease %s -> %s (%s)\n\n%s section:\n\n%s\n", current, next, bump, changelogFile, indentBlock(cl.section))
+					fmt.Printf("\n%s\n\n", releaseLine(current, next, bump))
+					cl.print()
 				}
 			}
 		}
@@ -166,7 +169,7 @@ func cmdRelease(args []string) error {
 			what = fmt.Sprintf("Commit the %s section, tag it %s and push both to %s?", changelogFile, next, *remote)
 		}
 		for {
-			answer, err := ask(what, cl != nil && cl.write)
+			answer, err := ask(paintOut.bold(what), cl != nil && cl.write)
 			if err != nil {
 				return err
 			}
@@ -226,11 +229,16 @@ func cmdRelease(args []string) error {
 	}
 
 	if committed {
-		fmt.Printf("Released %s, with its %s section — the workflow builds and publishes the binaries.\n", next, changelogFile)
+		fmt.Printf("%s, with its %s section — the workflow builds and publishes the binaries.\n", paintOut.good("Released "+next), changelogFile)
 	} else {
-		fmt.Printf("Released %s — the workflow builds and publishes the binaries.\n", next)
+		fmt.Printf("%s — the workflow builds and publishes the binaries.\n", paintOut.good("Released "+next))
 	}
 	return nil
+}
+
+// releaseLine is what is being released: "Release v0.1.0 -> v0.2.0 (minor)".
+func releaseLine(current, next, bump string) string {
+	return fmt.Sprintf("%s %s -> %s (%s)", paintOut.bold("Release"), current, paintOut.version(next), bump)
 }
 
 // showRelease is the end of `jat release --show`: the steps a real run would
@@ -238,29 +246,30 @@ func cmdRelease(args []string) error {
 // are the real ones, so a repo that cannot be released has already said so.
 func showRelease(cl *releaseNotes, next, remote, branch string, yes bool) {
 	if cl != nil && len(cl.left) > 0 {
-		fmt.Printf("With --yes this would stop: %d commit(s) named above would be missing from the notes.\n", len(cl.left))
+		fmt.Println(paintOut.caution(fmt.Sprintf("With --yes this would stop: %d commit(s) named above would be missing from the notes.", len(cl.left))))
 		if yes {
 			return
 		}
 	}
 	if cl != nil && len(cl.gaps) > 0 {
 		if yes {
-			fmt.Printf("The section is unfinished, and --yes writes its %s lines as they are.\n", gapMarker)
+			fmt.Println(paintOut.caution(fmt.Sprintf("The section is unfinished, and --yes writes its %s lines as they are.", gapMarker)))
 		} else {
-			fmt.Printf("The section is unfinished, so it would open in your editor first.\n")
+			fmt.Println(paintOut.caution("The section is unfinished, so it would open in your editor first."))
 		}
 	}
 	if yes {
-		fmt.Println("would run:")
+		fmt.Println(paintOut.bold("would run:"))
 	} else {
-		fmt.Println("would run, after asking:")
+		fmt.Println(paintOut.bold("would run, after asking:"))
 	}
+	run := func(cmd string) { fmt.Println("  " + paintOut.command(cmd)) }
 	if cl != nil && cl.write {
-		fmt.Printf("  git commit -m \"CHANGELOG: cut %s\" -- %s\n", next, changelogFile)
+		run(fmt.Sprintf("git commit -m \"CHANGELOG: cut %s\" -- %s", next, changelogFile))
 	}
-	fmt.Printf("  git tag -a %s\n", next)
-	fmt.Printf("  git push --atomic %s HEAD:refs/heads/%s refs/tags/%s\n", remote, branch, next)
-	fmt.Println("nothing was committed, tagged or pushed")
+	run("git tag -a " + next)
+	run(fmt.Sprintf("git push --atomic %s HEAD:refs/heads/%s refs/tags/%s", remote, branch, next))
+	fmt.Println(paintOut.dim("nothing was committed, tagged or pushed"))
 }
 
 // headMatchesRemote fetches, then requires HEAD to be exactly the remote tip,

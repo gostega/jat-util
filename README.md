@@ -148,6 +148,8 @@ jat release --no-changelog    # just the tag, as before
 - A patch release whose notes have an `### Added` section is a feature
   release, which semver numbers as the next minor. jat says so and offers to
   switch (Enter takes it, and renames the section). With `--yes` it only warns.
+- Both commands use colour on a terminal, with yellow for warnings. Piped output,
+  `CHANGELOG.md` and the tag have none, and `NO_COLOR=1` turns it off.
 - A trailer separated from the last paragraph by a blank line is not a trailer
   to git; `jat changelog` and `jat release` name those commits. With `--yes`,
   `jat release` stops rather than release without what they say: put it under

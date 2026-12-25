@@ -50,9 +50,17 @@ func draftReleaseNotes(next, since string) (*releaseNotes, error) {
 		return nil, err
 	}
 	n.section, n.gaps, n.left, n.write = d.Section, d.Gaps, d.Misplaced, true
-	fmt.Printf("%s section:\n\n%s\n", changelogFile, indentBlock(n.section))
+	n.print()
 	warnMisplaced(d.Misplaced)
+	if len(d.Misplaced) > 0 {
+		fmt.Fprintln(os.Stderr)
+	}
 	return n, nil
+}
+
+// print shows the section as it will be written.
+func (n *releaseNotes) print() {
+	fmt.Printf("%s\n\n%s\n", paintOut.bold(changelogFile+" section:"), paintOut.notes(indentBlock(n.section)))
 }
 
 func indentBlock(s string) string {
@@ -82,7 +90,7 @@ func (n *releaseNotes) settle(yes bool) error {
 		return nil
 	}
 	if yes {
-		fmt.Fprintf(os.Stderr, "warning: the %s section is unfinished; it is written with %s lines:\n", changelogFile, gapMarker)
+		fmt.Fprintln(os.Stderr, paintErr.warning(fmt.Sprintf("the %s section is unfinished; it is written with %s lines:", changelogFile, gapMarker)))
 		for _, g := range n.gaps {
 			fmt.Fprintln(os.Stderr, "  - "+g)
 		}
@@ -92,7 +100,7 @@ func (n *releaseNotes) settle(yes bool) error {
 	if !stdinIsTerminal() {
 		return fmt.Errorf("the %s section is unfinished (%d %s lines) — run on a terminal to edit it, or pass --yes to write it as it is", changelogFile, len(n.gaps), gapMarker)
 	}
-	fmt.Printf("The section above is unfinished. Opening it in your editor: replace each %s line.\n", gapMarker)
+	fmt.Println(paintOut.caution(fmt.Sprintf("The section above is unfinished. Opening it in your editor: replace each %s line.", gapMarker)))
 	return n.edit()
 }
 
@@ -115,14 +123,15 @@ func (n *releaseNotes) edit() error {
 			problems = append(problems, "still "+gapMarker+" "+firstLine(g))
 		}
 		if len(problems) == 0 {
-			fmt.Printf("\n%s section:\n\n%s\n", changelogFile, indentBlock(n.section))
+			fmt.Println()
+			n.print()
 			return nil
 		}
-		fmt.Println("Not finished:")
+		fmt.Println(paintOut.caution("Not finished:"))
 		for _, p := range problems {
 			fmt.Println("  - " + p)
 		}
-		fmt.Print("Edit again, or abort? [E/a] ")
+		fmt.Print(paintOut.bold("Edit again, or abort?") + " [E/a] ")
 		line, err := stdinReader.ReadString('\n')
 		if err != nil && line == "" {
 			return err
