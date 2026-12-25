@@ -40,7 +40,8 @@ type trailerCommit struct {
 	Changelog     string
 	Note          string
 	Upgrades      []string
-	// Misplaced: the message writes a trailer that git did not parse as one.
+	// Misplaced: the message writes a trailer that git did not parse as one,
+	// so what it says is missing from the notes.
 	Misplaced bool
 }
 
@@ -52,6 +53,22 @@ type changelogDraft struct {
 }
 
 var trailerTextRe = regexp.MustCompile(`(?m)^\s*(Changelog|Release-Note|Upgrade):`)
+
+// misplacedTrailer says whether body writes a trailer that is not among the
+// ones git parsed. Each is looked for on its own, because one can be parsed
+// and another lost: an `Upgrade:` a paragraph above a good `Changelog:` would
+// otherwise vanish, and the notes could say there is nothing to do. When git
+// parsed some, only an unindented line counts, so quoting one is not a slip.
+func misplacedTrailer(body string, c trailerCommit) bool {
+	parsed := map[string]bool{"Changelog": c.Changelog != "", "Release-Note": c.Note != "", "Upgrade": len(c.Upgrades) > 0}
+	some := parsed["Changelog"] || parsed["Release-Note"] || parsed["Upgrade"]
+	for _, m := range trailerTextRe.FindAllStringSubmatch(body, -1) {
+		if !some || !parsed[m[1]] && strings.HasPrefix(strings.TrimLeft(m[0], "\n"), m[1]) {
+			return true
+		}
+	}
+	return false
+}
 
 // readTrailerCommits reads rangeSpec's non-merge commits, newest first.
 func readTrailerCommits(rangeSpec string) ([]trailerCommit, error) {
@@ -84,8 +101,7 @@ func readTrailerCommits(rangeSpec string) ([]trailerCommit, error) {
 				c.Upgrades = append(c.Upgrades, u)
 			}
 		}
-		parsed := c.Changelog != "" || c.Note != "" || len(c.Upgrades) > 0
-		c.Misplaced = !parsed && trailerTextRe.MatchString(fields[5])
+		c.Misplaced = misplacedTrailer(fields[5], c)
 		commits = append(commits, c)
 	}
 	return commits, nil
@@ -267,31 +283,28 @@ func cutChangelog(content, section string) string {
 // draftChangelog drafts the section for heading. A hand-written
 // "## Unreleased" block in CHANGELOG.md wins over the trailers, since someone
 // wrote it on purpose; it is renamed, and only a missing Upgrade: line counts
-// as a gap. Otherwise the section comes from the trailers in since..HEAD.
+// as a gap. Nothing is assembled from trailers then, so none can be left out
+// and none is reported. Otherwise the section comes from the trailers in
+// since..HEAD.
 func draftChangelog(existing, heading, since string) (changelogDraft, error) {
 	rangeSpec, what := "HEAD", "the history"
 	if since != "" {
 		rangeSpec, what = since+"..HEAD", since+"..HEAD"
 	}
-	commits, err := readTrailerCommits(rangeSpec)
-	if err != nil {
-		return changelogDraft{}, err
-	}
 	_, body, _ := strings.Cut(changelogBlock(existing, "Unreleased"), "\n")
 	if strings.TrimSpace(body) != "" {
 		section := heading + "\n" + body
 		d := changelogDraft{Section: strings.TrimRight(section, "\n") + "\n"}
-		for _, c := range commits {
-			if c.Misplaced {
-				d.Misplaced = append(d.Misplaced, c.Hash+" "+c.Subject)
-			}
-		}
 		if !regexp.MustCompile(`(?m)^Upgrade:`).MatchString(section) {
 			msg := "the `## Unreleased` section has no `Upgrade:` line. Replace this with `Upgrade: …`."
 			d.Gaps = append(d.Gaps, msg)
 			d.Section += "\n" + gapMarker + " " + msg + "\n"
 		}
 		return d, nil
+	}
+	commits, err := readTrailerCommits(rangeSpec)
+	if err != nil {
+		return changelogDraft{}, err
 	}
 	return assembleSection(heading, what, commits), nil
 }
@@ -314,7 +327,7 @@ func warnMisplaced(misplaced []string) {
 		fmt.Fprintln(os.Stderr, "  "+m)
 	}
 	fmt.Fprintln(os.Stderr, "  Git reads only a message's last paragraph as trailers. A blank line above\n"+
-		"  Changelog:/Release-Note:/Upgrade: makes them prose; they are left out above.")
+		"  Changelog:/Release-Note:/Upgrade: makes them prose, so what they say is left out above.")
 }
 
 // cmdChangelog prints the next release's section, from the last release (or

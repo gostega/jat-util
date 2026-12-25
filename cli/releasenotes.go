@@ -15,6 +15,7 @@ type releaseNotes struct {
 	existing string // its content before this release
 	section  string // "## vX.Y.Z — date" and the entry
 	gaps     []string
+	left     []string // commits whose trailers git did not parse, so not in it
 	// write: the section is new and gets committed. false when CHANGELOG.md
 	// already has it (written by hand, or by a release whose push failed).
 	write bool
@@ -48,7 +49,7 @@ func draftReleaseNotes(next, since string) (*releaseNotes, error) {
 	if err != nil {
 		return nil, err
 	}
-	n.section, n.gaps, n.write = d.Section, d.Gaps, true
+	n.section, n.gaps, n.left, n.write = d.Section, d.Gaps, d.Misplaced, true
 	fmt.Printf("%s section:\n\n%s\n", changelogFile, indentBlock(n.section))
 	warnMisplaced(d.Misplaced)
 	return n, nil
@@ -68,7 +69,15 @@ func indentBlock(s string) string {
 // fixed in an editor, and nothing is released while one is left. With --yes
 // they are written as they are, marked, and the release goes ahead. Without
 // either there is no one to fix them, so it stops.
+//
+// A commit left out of the notes is different: the section looks finished and
+// may say the opposite of what the commit does, and a release cannot be taken
+// back. On a terminal the warning is there to act on before the question;
+// --yes has nobody reading it, so it stops.
 func (n *releaseNotes) settle(yes bool) error {
+	if yes && len(n.left) > 0 {
+		return fmt.Errorf("%d commit(s) named above would be missing from the notes, so --yes will not release. Put what they say under `## Unreleased` in %s and commit it, or run without --yes and press e to edit the section", len(n.left), changelogFile)
+	}
 	if len(n.gaps) == 0 {
 		return nil
 	}

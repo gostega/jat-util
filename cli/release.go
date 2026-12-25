@@ -19,12 +19,13 @@ func cmdRelease(args []string) error {
 	remote := fs.String("remote", "origin", "git remote to push the tag to")
 	yes := fs.Bool("yes", false, "skip the confirmation prompt")
 	repoFlag := fs.String("repo", "", "GitHub owner/name (default: read from the remote's URL)")
+	show := fs.Bool("show", false, "print what would be committed, tagged and pushed, and do none of it")
 	noChangelog := fs.Bool("no-changelog", false, "tag only: leave CHANGELOG.md alone")
 	fs.Parse(flagsFirst(fs, args))
 
 	bump := "patch"
 	if fs.NArg() > 1 {
-		return fmt.Errorf("usage: jat release [patch|minor|major] [--remote <name>] [--repo <owner/name>] [--no-changelog] [--yes]")
+		return fmt.Errorf("usage: jat release [patch|minor|major] [--remote <name>] [--repo <owner/name>] [--no-changelog] [--yes] [--show]")
 	}
 	if fs.NArg() == 1 {
 		bump = fs.Arg(0)
@@ -115,8 +116,10 @@ func cmdRelease(args []string) error {
 		if cl, err = draftReleaseNotes(next, current); err != nil {
 			return err
 		}
-		if err := cl.settle(*yes); err != nil {
-			return err
+		if !*show {
+			if err := cl.settle(*yes); err != nil {
+				return err
+			}
 		}
 		// A feature bumps the minor, however small (semver): a patch release
 		// whose notes add something is the wrong number. Caught here because
@@ -126,7 +129,10 @@ func cmdRelease(args []string) error {
 			if err != nil {
 				return err
 			}
-			if *yes || !cl.write {
+			if *show && cl.write {
+				fmt.Printf("The notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
+				fmt.Printf("Without --yes, jat offers to switch. To see that one: jat release minor --show\n\n")
+			} else if *yes || !cl.write {
 				fmt.Fprintf(os.Stderr, "warning: the notes have an \"Added\" section, so this is a feature release: semver makes it %s, not the patch %s.\n", minor, next)
 				if !cl.write {
 					fmt.Fprintf(os.Stderr, "  %s already names %s, so it goes out as that; rename the section and run `jat release minor` to change it.\n\n", changelogFile, next)
@@ -147,6 +153,11 @@ func cmdRelease(args []string) error {
 				}
 			}
 		}
+	}
+
+	if *show {
+		showRelease(cl, next, *remote, branch, *yes)
+		return nil
 	}
 
 	if !*yes {
@@ -220,6 +231,36 @@ func cmdRelease(args []string) error {
 		fmt.Printf("Released %s — the workflow builds and publishes the binaries.\n", next)
 	}
 	return nil
+}
+
+// showRelease is the end of `jat release --show`: the steps a real run would
+// take from here, and what would stop it first. The checks before this point
+// are the real ones, so a repo that cannot be released has already said so.
+func showRelease(cl *releaseNotes, next, remote, branch string, yes bool) {
+	if cl != nil && len(cl.left) > 0 {
+		fmt.Printf("With --yes this would stop: %d commit(s) named above would be missing from the notes.\n", len(cl.left))
+		if yes {
+			return
+		}
+	}
+	if cl != nil && len(cl.gaps) > 0 {
+		if yes {
+			fmt.Printf("The section is unfinished, and --yes writes its %s lines as they are.\n", gapMarker)
+		} else {
+			fmt.Printf("The section is unfinished, so it would open in your editor first.\n")
+		}
+	}
+	if yes {
+		fmt.Println("would run:")
+	} else {
+		fmt.Println("would run, after asking:")
+	}
+	if cl != nil && cl.write {
+		fmt.Printf("  git commit -m \"CHANGELOG: cut %s\" -- %s\n", next, changelogFile)
+	}
+	fmt.Printf("  git tag -a %s\n", next)
+	fmt.Printf("  git push --atomic %s HEAD:refs/heads/%s refs/tags/%s\n", remote, branch, next)
+	fmt.Println("nothing was committed, tagged or pushed")
 }
 
 // headMatchesRemote fetches, then requires HEAD to be exactly the remote tip,

@@ -92,16 +92,11 @@ const feat = "tools: add a widget\n\nChangelog: added\nUpgrade: nothing to do\nC
 const fix = "tools: fix the thing\n\nChangelog: fixed\nRelease-Note: The thing works again.\nUpgrade: nothing to do"
 
 func TestReleaseCommitsTheChangelogThenTags(t *testing.T) {
-	misplaced := "tools: quiet change\n\nChangelog: changed\n\nCo-Authored-By: t <t@example.com>"
-	r := newRelRepo(t, "# Changelog\n\nIntro.\n\n## v0.1.0 — 2026-12-01\n\n- first\n", feat, fix, misplaced)
+	r := newRelRepo(t, "# Changelog\n\nIntro.\n\n## v0.1.0 — 2026-12-01\n\n- first\n", feat, fix)
 	out, err := r.jat("release", "minor", "--yes", "--repo", "o/r")
 	if err != nil {
 		t.Fatalf("release: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "write a trailer that git does not parse") || !strings.Contains(out, "tools: quiet change") {
-		t.Errorf("the misplaced trailer was not reported:\n%s", out)
-	}
-
 	if got := r.remoteGit("log", "-1", "--format=%s", "main"); got != "CHANGELOG: cut v0.2.0" {
 		t.Errorf("remote main is %q, want the CHANGELOG commit", got)
 	}
@@ -117,9 +112,6 @@ func TestReleaseCommitsTheChangelogThenTags(t *testing.T) {
 	if !strings.HasPrefix(cl, "# Changelog\n\nIntro.\n\n## v0.2.0 — ") {
 		t.Errorf("the section is not under the preamble:\n%s", cl)
 	}
-	if strings.Contains(cl, "quiet change") {
-		t.Error("a commit whose trailers git ignored was listed")
-	}
 	// The tag carries the notes, headings and all (default cleanup would
 	// strip "### Added" as a comment), for the release workflow to publish.
 	msg := r.remoteGit("for-each-ref", "refs/tags/v0.2.0", "--format=%(contents)")
@@ -128,6 +120,87 @@ func TestReleaseCommitsTheChangelogThenTags(t *testing.T) {
 	}
 	if st := r.git(r.dir, "status", "--porcelain"); st != "" {
 		t.Errorf("left the tree dirty: %s", st)
+	}
+}
+
+// Git reads only the last paragraph as trailers, so what this one says about
+// upgrading never reaches the notes, which would say there is nothing to do.
+const lost = "tools: move the files\n\nChangelog: changed\nUpgrade: run the script\n\nCo-Authored-By: t <t@example.com>"
+
+// untouched fails unless the repo and its remote are as they were made.
+func (r *relRepo) untouched(before string) {
+	r.t.Helper()
+	if r.git(r.dir, "rev-parse", "HEAD") != before || r.remoteGit("rev-parse", "main") != before ||
+		r.git(r.dir, "tag", "-l") != "v0.1.0" || r.remoteGit("tag", "-l") != "v0.1.0" || r.git(r.dir, "status", "--porcelain") != "" {
+		r.t.Error("the repo or its remote changed")
+	}
+}
+
+func TestReleaseYesStopsWhenACommitIsLeftOut(t *testing.T) {
+	halfLost := "tools: move the files\n\nUpgrade: run the script\n\nChangelog: changed"
+	for name, msg := range map[string]string{"all of it": lost, "only its Upgrade line": halfLost} {
+		t.Run(name, func(t *testing.T) {
+			r := newRelRepo(t, "", fix, msg)
+			before := r.git(r.dir, "rev-parse", "HEAD")
+			out, err := r.jat("release", "patch", "--yes", "--repo", "o/r")
+			if err == nil || !strings.Contains(out, "tools: move the files") || !strings.Contains(out, "## Unreleased") {
+				t.Errorf("want a refusal that names the commit and the way out: %v\n%s", err, out)
+			}
+			r.untouched(before)
+		})
+	}
+
+	// The way out it names: what the commit says, written by hand. The warning
+	// has been acted on, so it goes too.
+	r := newRelRepo(t, "# Changelog\n\n## Unreleased\n\n### Changed\n\n- The files moved.\n\nUpgrade: run the script\n", fix, lost)
+	for _, args := range [][]string{{"changelog"}, {"release", "patch", "--yes", "--repo", "o/r"}} {
+		out, err := r.jat(args...)
+		if err != nil || !strings.Contains(out, "The files moved.") || strings.Contains(out, "does not parse") {
+			t.Errorf("jat %v: %v\n%s", args, err, out)
+		}
+	}
+	if cl := r.remoteGit("show", "v0.1.1:CHANGELOG.md"); !strings.Contains(cl, "Upgrade: run the script") {
+		t.Errorf("released notes:\n%s", cl)
+	}
+}
+
+func TestReleaseShowChangesNothing(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		commits []string
+		args    []string
+		want    []string
+	}{
+		{"a minor", []string{feat}, []string{"minor"}, []string{"Release v0.1.0 -> v0.2.0", "- tools: add a widget", "would run, after asking:",
+			`git commit -m "CHANGELOG: cut v0.2.0" -- CHANGELOG.md`, "git tag -a v0.2.0", "git push --atomic origin HEAD:refs/heads/main refs/tags/v0.2.0"}},
+		{"the wrong number", []string{feat}, nil, []string{"semver makes it v0.2.0, not the patch v0.1.1", "jat release minor --show"}},
+		{"unfinished", []string{"tools: no trailers"}, []string{"patch"}, []string{"would open in your editor first", "git tag -a v0.1.1"}},
+		{"left out", []string{fix, lost}, []string{"patch"}, []string{"With --yes this would stop", "git tag -a v0.1.1"}},
+		{"only a tag", []string{feat}, []string{"minor", "--no-changelog"}, []string{"git tag -a v0.2.0"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newRelRepo(t, "", c.commits...)
+			before := r.git(r.dir, "rev-parse", "HEAD")
+			out, err := r.jat(append(append([]string{"release"}, c.args...), "--show", "--repo", "o/r")...)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			for _, w := range append(c.want, "nothing was committed, tagged or pushed") {
+				if !strings.Contains(out, w) {
+					t.Errorf("no %q in:\n%s", w, out)
+				}
+			}
+			if strings.Contains(out, "CHANGELOG: cut") == (c.name == "only a tag") {
+				t.Errorf("the commit line is wrong for %s:\n%s", c.name, out)
+			}
+			r.untouched(before)
+		})
+	}
+
+	// With --yes it says what --yes would do, which here is to stop.
+	r := newRelRepo(t, "", fix, lost)
+	if out, err := r.jat("release", "patch", "--yes", "--show", "--repo", "o/r"); err != nil || !strings.Contains(out, "this would stop") || strings.Contains(out, "git push") {
+		t.Errorf("--yes --show with a commit left out: %v\n%s", err, out)
 	}
 }
 
