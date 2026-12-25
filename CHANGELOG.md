@@ -5,6 +5,20 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.11.0 — 2026-12-25
+
+### Added
+
+- `jat release --yes` stops when a commit's changelog lines would be missing from the notes, and `jat release --show` prints what a release would commit, tag and push without doing it.
+- `gh`, `yq`, `awscli` and `act` install on Debian; tools installed through mise are found in a new terminal; and Node works on a minimal Debian, where a tool that cannot start no longer gets a tick.
+- `jat migrate receive` keeps this machine's own lines in your shell startup files and can take a single file with `--only`; templates can be shared with other people, and `--no-identity` leaves your git name and email out of one.
+
+### Fixed
+
+- The install command in the README and docs picks the right download for your machine, instead of always the Apple silicon or the Linux one.
+
+Upgrade: a script that runs `jat release --yes` can now fail where it used to warn; put what the named commit says under `## Unreleased` in CHANGELOG.md
+
 ## v0.10.0 — 2026-12-24
 
 ### Added
