@@ -197,6 +197,7 @@ jat migrate inspect jat-migrate-7f3a.tar.gz [--files]
 
 # new machine: see what it would do here, then apply what you tick
 jat migrate receive jat-migrate-7f3a.tar.gz [--show] [--all]
+jat migrate receive jat-migrate-7f3a.tar.gz --only .bash_aliases   # one file, no picker
 jat migrate receive '<bitwarden-send-link>'   # or straight from a Send
 ```
 
@@ -205,6 +206,10 @@ jat migrate receive '<bitwarden-send-link>'   # or straight from a Send
 - `receive` compares each incoming file with the one on disk and marks every
   item `absent`, `identical` or `differs`. `identical` arrives unticked;
   `differs` means ticking it overwrites a file that changed on this machine.
+- Lines in your shell's startup files that belong to this machine stay, moved to
+  the end of the file that arrives: the ones `jat install` and `fnm` added, and
+  any block marked `# >>> name` … `# <<< name` that the new file doesn't have.
+  jat names each one it keeps. Anything else you added by hand is replaced.
 - A bundle is treated as untrusted input: an entry that would land outside
   `$HOME` refuses the whole bundle before anything is written.
 - In the picker, `→` previews the row under the cursor: a diff on receive, the
@@ -281,6 +286,12 @@ jat template add-dir ~/dotfiles/templates      # another folder to find template
 - Every file must belong to a config item jat carries, and **templates never
   hold secrets**: a template with a key in it is refused before anything is
   written, and `send --to-template` will not take `--include-secrets`.
+- Making one for someone else? `send --to-template <name> --no-identity` leaves
+  your git name, email and signing key out. Without it, jat asks, or prints a
+  note when it can't.
+- A template saved outside your home directory is readable by everyone, so
+  others can apply it. Files such as `.ssh/config` become private again on
+  the machine they land on.
 - `send --to-template` writes `template.json` only when it is missing, so the
   actions and conditions you added by hand survive a refresh.
 

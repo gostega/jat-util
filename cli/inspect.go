@@ -3,7 +3,6 @@ package cli
 import (
 	"flag"
 	"fmt"
-	"os"
 	"time"
 )
 
@@ -18,10 +17,6 @@ func migrateInspect(args []string) error {
 	if (fs_.NArg() == 1) == (*key != "") {
 		return fmt.Errorf("usage: jat migrate inspect <bundle.tar.gz> | --key <key> [--files]")
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
 	bundlePath := fs_.Arg(0)
 	if *key != "" {
 		path, cleanup, err := bundleFromVault("", *key, setupGoal{Cmd: "jat migrate inspect --key " + *key, Not: "nothing was read"})
@@ -31,7 +26,7 @@ func migrateInspect(args []string) error {
 		defer cleanup()
 		bundlePath = path
 	}
-	man, items, err := readBundle(bundlePath, home)
+	man, items, err := readBundle(bundlePath, "") // the bundle as it is, not as it would land here
 	if err != nil {
 		return err
 	}

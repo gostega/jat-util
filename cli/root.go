@@ -114,9 +114,9 @@ func usage() {
   jat list                           known tools and their default method
   jat migrate send [--transport file|vault] [--out <file>] [--all] [--include-secrets] [--show]
                                      pick config and bundle it for another machine
-  jat migrate send --to-template <name|dir> [--all] [--show]
+  jat migrate send --to-template <name|dir> [--no-identity] [--all] [--show]
                                      save the chosen config as a template (never secrets)
-  jat migrate receive [<bundle> | <send-link> | --transport vault [--key <key>] | --template <name|dir>] [--all] [--show]
+  jat migrate receive [<bundle> | <send-link> | --transport vault [--key <key>] | --template <name|dir>] [--all | --only <file>] [--show]
                                      apply a bundle or template: absent / identical / differs per item;
                                      a Bitwarden Send link needs no account here
   jat migrate inspect <bundle> | --key <key> [--files]
@@ -191,7 +191,7 @@ func cmdInit(args []string) error {
 	if name == "" {
 		return nil
 	}
-	return receiveTemplate(name, *all, false)
+	return receiveTemplate(name, *all, false, nil)
 }
 
 func cmdInstall(args []string) error {

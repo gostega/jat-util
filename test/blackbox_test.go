@@ -409,3 +409,45 @@ cp "$FAKE_SEND" "$3"
 		}
 	}
 }
+
+// The README in order: install jat, then bring the old machine's settings.
+// jat still has to be found afterwards, and one file can be taken alone.
+func TestReceiveKeepsJatsPathLineAndCanTakeOneFile(t *testing.T) {
+	old := t.TempDir()
+	writeFiles(t, old, map[string]string{".bashrc": "export OLD=1\n", ".bash_aliases": "alias ll='ls -l'\n", ".jat/config.json": `{"profile":"debian","host":"old"}`})
+	bundle := filepath.Join(t.TempDir(), "b.tar.gz")
+	if out, err := run(t, old, nil, "migrate", "send", "--transport", "file", "--all", "--out", bundle); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	added := "# added by jat install --self\nexport PATH=\"$HOME/.local/bin:$PATH\"\n"
+	mine := "export NEW=1\n\n" + added
+
+	home := t.TempDir()
+	writeFiles(t, home, map[string]string{".bashrc": mine, ".jat/config.json": `{"profile":"debian","host":"new"}`})
+	for _, show := range []bool{true, false} {
+		args := []string{"migrate", "receive", bundle, "--only", ".bash_aliases"}
+		if show {
+			args = append(args, "--show")
+		}
+		if out, err := run(t, home, nil, args...); err != nil || strings.Contains(out, ".bashrc") {
+			t.Fatalf("--only: %v\n%s", err, out)
+		}
+		if fileExists(filepath.Join(home, ".bash_aliases")) == show {
+			t.Errorf("--show %v wrote the wrong thing", show)
+		}
+	}
+	if readFile(t, filepath.Join(home, ".bashrc")) != mine {
+		t.Error("--only .bash_aliases changed .bashrc")
+	}
+
+	out, err := run(t, home, nil, "migrate", "receive", bundle, "--all")
+	if err != nil || !strings.Contains(out, "keeps the line from `jat install --self`") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if got := readFile(t, filepath.Join(home, ".bashrc")); got != "export OLD=1\n\n"+added {
+		t.Errorf(".bashrc:\n%s", got)
+	}
+	if out, _ := run(t, home, nil, "migrate", "receive", bundle, "--all"); !strings.Contains(out, "already identical") {
+		t.Errorf("a second receive found something to do:\n%s", out)
+	}
+}

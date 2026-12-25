@@ -65,4 +65,14 @@ size: 120x20
 @ absent — 1 new | A config file, compared with what is here.
 ```
 
+## Share one
+
+Save it to a folder others can read, without your git name and email:
+
+```sh
+jat migrate send --to-template /srv/team/laptop --no-identity
+```
+
+They apply it with `jat migrate receive --template /srv/team/laptop`.
+
 A template never holds secrets. One with a key in it is refused before anything is written.

@@ -95,9 +95,13 @@ func migrateSend(args []string) error {
 	all := fs.Bool("all", false, "skip the picker and send everything available")
 	show := fs.Bool("show", false, "list what would be bundled without writing anything")
 	toTemplate := fs.String("to-template", "", "write the chosen items into a template (a name under ~/.jat/templates, or a directory) instead of a bundle")
+	noIdentity := fs.Bool("no-identity", false, "with --to-template: leave your git name, email and signing key out")
 	fs.Parse(flagsFirst(fs, args))
 	var err error
 
+	if *noIdentity && *toTemplate == "" {
+		return fmt.Errorf("--no-identity is for --to-template: a bundle is for another machine of yours")
+	}
 	if *toTemplate != "" {
 		if *transport != "" || *out != "" {
 			return fmt.Errorf("--to-template writes a template, not a bundle — drop --transport and --out")
@@ -196,7 +200,7 @@ func migrateSend(args []string) error {
 	// Menus are over; from here on, output must outlive the alternate screen.
 	releasePickerScreen()
 	if *toTemplate != "" {
-		return writeToTemplate(*toTemplate, home, cfg, chosen, *show)
+		return writeToTemplate(*toTemplate, home, cfg, chosen, *show, *noIdentity, !*all && stdinIsTerminal())
 	}
 	if *show {
 		fmt.Printf("would send from %s (host %s):\n", home, cfg.Host)

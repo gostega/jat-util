@@ -403,3 +403,14 @@ func TestOhmybashFileIsMacOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestCoveringItemsKeepsKeysSecret(t *testing.T) {
+	for rel, want := range map[string]string{
+		".ssh/config": "ssh-config", ".ssh/id_ed25519": "ssh-keys", ".ssh/config.d/x": "ssh-keys", ".ssh/known_hosts": "ssh-keys",
+		".aws/config": "aws", ".aws/credentials": "aws-credentials", ".zshrc": "zsh",
+	} {
+		if got := coveringItems(rel); len(got) != 1 || got[0] != want {
+			t.Errorf("%s belongs to %v, want only %s", rel, got, want)
+		}
+	}
+}

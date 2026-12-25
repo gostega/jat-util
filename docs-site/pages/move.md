@@ -32,4 +32,12 @@ keys: down right
 @ editor = nano | The preview marks what you would lose with `-` and gain with `+`. Here you would lose your editor setting.
 ```
 
+Lines this machine needs for itself stay in your shell's startup files: the ones `jat install` and `fnm` added, and any block marked `# >>> name` … `# <<< name`. jat tells you which it kept.
+
+To take one file and nothing else, name it:
+
+```sh
+jat migrate receive jat-migrate-7f3a.tar.gz --only .bash_aliases
+```
+
 Changed your mind? The old file is still there, named `.gitconfig.pre-jat-` and the bundle's key. When you are happy, `jat migrate cleanup` lists the copies and asks before deleting any.

@@ -2,7 +2,9 @@ package cli
 
 import (
 	"archive/tar"
+	"bytes"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -49,13 +51,24 @@ func landingPath(rel string, bundled []string, goos string) string {
 	return ghosttyXDG + name
 }
 
-// walkBundleHere is walkBundle with every file named by where it would land
-// on this system. Everything that lists, previews or writes a bundle's files
-// uses it, so they cannot disagree.
-func walkBundleHere(bundlePath string, fn func(rel string, hdr *tar.Header, r io.Reader) error) (Manifest, error) {
-	if hostOS == "darwin" {
-		return walkBundle(bundlePath, fn)
-	}
+// landing is one bundled file as it would arrive on this machine.
+type landing struct {
+	Rel  string
+	Mode fs.FileMode
+	Size int64
+	R    io.Reader
+	Kept []string // this machine's own blocks carried into it (blocks.go)
+}
+
+// maxStartupFile is more than any shell startup file: a bigger one is taken
+// as it comes rather than read into memory.
+const maxStartupFile = 1 << 20
+
+// walkBundleHere is walkBundle with every file as it would land in home on
+// this system: at its place here, with this machine's own blocks kept.
+// Everything that compares, previews or writes a bundle's files uses it, so
+// they cannot disagree. With home empty nothing is read from this machine.
+func walkBundleHere(bundlePath, home string, fn func(landing) error) (Manifest, error) {
 	var names []string
 	if man, err := walkBundle(bundlePath, func(rel string, _ *tar.Header, _ io.Reader) error {
 		names = append(names, rel)
@@ -64,7 +77,20 @@ func walkBundleHere(bundlePath string, fn func(rel string, hdr *tar.Header, r io
 		return man, err
 	}
 	return walkBundle(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
-		return fn(landingPath(rel, names, hostOS), hdr, r)
+		l := landing{Rel: landingPath(rel, names, hostOS), Mode: hdr.FileInfo().Mode().Perm(), Size: hdr.Size, R: r}
+		if home != "" && slices.Contains(startupFiles, l.Rel) && hdr.Size <= maxStartupFile {
+			incoming, err := io.ReadAll(r)
+			if err != nil {
+				return err
+			}
+			// Unreadable or not here: nothing to keep, and the comparison
+			// that follows says so.
+			if local, err := os.ReadFile(filepath.Join(home, l.Rel)); err == nil {
+				incoming, l.Kept = keepLocal(l.Rel, incoming, local)
+			}
+			l.R, l.Size = bytes.NewReader(incoming), int64(len(incoming))
+		}
+		return fn(l)
 	})
 }
 
