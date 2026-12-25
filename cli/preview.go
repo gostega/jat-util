@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"archive/tar"
 	"bytes"
 	"fmt"
 	"io"
@@ -81,12 +80,12 @@ func stateWord(s string) string {
 // previewContents shows an item as it is: one file's head, or a tree for
 // several. Used where there is no change to show but the person still
 // wants to see what the item holds.
-func previewContents(bundlePath string, it *bundleItem, subtitle string) Preview {
+func previewContents(bundlePath, home string, it *bundleItem, subtitle string) Preview {
 	if len(it.Files) != 1 {
 		return previewTree(it, fmt.Sprintf("%d files, %s · %s", len(it.Files), humanSize(it.size()), subtitle))
 	}
 	f := it.Files[0]
-	bodies, err := bundleBodies(bundlePath, []string{f.Rel})
+	bodies, err := bundleBodies(bundlePath, home, []string{f.Rel})
 	p := Preview{Title: fmt.Sprintf("%s  · %s · %s", it.Name, f.Rel, subtitle)}
 	if err != nil {
 		p.Lines = []PreviewLine{pl('!', "could not read the bundle: "+err.Error())}
@@ -328,15 +327,15 @@ func readDiskCapped(p string) (fileBody, error) {
 
 // bundleBodies pulls the named files' bytes out of a bundle in one pass.
 // Called lazily, the first time a row is previewed; the picker caches it.
-func bundleBodies(bundlePath string, rels []string) (map[string]fileBody, error) {
+func bundleBodies(bundlePath, home string, rels []string) (map[string]fileBody, error) {
 	want := map[string]bool{}
 	for _, r := range rels {
 		want[r] = true
 	}
 	out := map[string]fileBody{}
-	_, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
-		if want[rel] {
-			out[rel] = readCapped(r, hdr.Size)
+	_, err := walkBundleHere(bundlePath, home, func(l landing) error {
+		if want[l.Rel] {
+			out[l.Rel] = readCapped(l.R, l.Size)
 		}
 		return nil
 	})
@@ -353,7 +352,7 @@ func receivePreview(bundlePath, home string, it *bundleItem, hideSecretNames boo
 	case it.State() == stateIdentical:
 		// Nothing would change, but the contents are still worth a look
 		// (James, 2026-09-24): the bundle copy is byte-for-byte what is here.
-		return previewContents(bundlePath, it, "identical · already on this machine")
+		return previewContents(bundlePath, home, it, "identical · already on this machine")
 	}
 	changed, added, _ := it.counts()
 	if changed == 0 && len(it.Files) > 1 {
@@ -372,7 +371,7 @@ func receivePreview(bundlePath, home string, it *bundleItem, hideSecretNames boo
 			rels = append(rels, f.Rel)
 		}
 	}
-	bodies, err := bundleBodies(bundlePath, rels)
+	bodies, err := bundleBodies(bundlePath, home, rels)
 	p := Preview{Title: it.Name + "  · what would change here"}
 	for _, n := range ghosttyNotes(home, it) {
 		p.Lines = append(p.Lines, pl('!', n))
@@ -392,6 +391,9 @@ func receivePreview(bundlePath, home string, it *bundleItem, hideSecretNames boo
 		switch f.State {
 		case stateDiffers:
 			p.Lines = append(p.Lines, head(f.Rel+"  differs"))
+			if len(f.Kept) > 0 {
+				p.Lines = append(p.Lines, dim("stays, because it is this machine's own: "+strings.Join(f.Kept, ", ")))
+			}
 			disk, derr := readDiskCapped(filepath.Join(home, f.Rel))
 			switch {
 			case derr != nil:

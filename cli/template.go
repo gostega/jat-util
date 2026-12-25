@@ -242,6 +242,10 @@ func readSpec(fsys fs.FS, name string) (templateSpec, error) {
 	return spec, nil
 }
 
+// privateFiles are ones their programs keep, or insist on being kept, to the
+// owner alone.
+var privateFiles = []string{".ssh", ".aws", ".saml2aws"}
+
 type templateFile struct {
 	Rel  string
 	Data []byte
@@ -332,11 +336,19 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 				return fmt.Errorf("template %s: %w", src.Name, err)
 			}
 			data, err := fs.ReadFile(src.FS, p)
+			if errors.Is(err, fs.ErrPermission) {
+				return fmt.Errorf("template %s: you may not read %s. Whoever saved it can share it with: chmod a+r %s", src.Name, rel, filepath.Join(src.Origin, filepath.FromSlash(p)))
+			}
 			if err != nil {
 				return err
 			}
 			// Embedded files are read-only; what lands in $HOME is the owner's.
+			// A private file's mode is decided here, not by the template: one
+			// that is shared, or kept in git, has lost it.
 			mode := info.Mode().Perm() | 0o200
+			if coveredBy(rel, privateFiles) {
+				mode = 0o600
+			}
 			if _, ok := files[rel]; !ok {
 				order = append(order, rel)
 			}
@@ -427,15 +439,25 @@ func loadTemplate(arg, home, profile string, tbl map[string]Tool) (*loadedTempla
 	return lt, nil
 }
 
-// coveringItems is every config item whose paths cover rel, in name order.
+// coveringItems is every config item whose paths cover rel, in name order. A
+// file an ordinary item names is that item's: .ssh/config is ssh-config, which
+// jat offers to everyone, and does not turn secret because ssh-keys takes the
+// whole folder it is in.
 func coveringItems(rel string) []string {
-	var out []string
+	var ordinary, secret []string
 	for _, name := range slices.Sorted(maps(configs)) {
-		if coveredBy(rel, configs[name].Paths) {
-			out = append(out, name)
+		switch {
+		case !coveredBy(rel, configs[name].Paths):
+		case configs[name].Secret:
+			secret = append(secret, name)
+		default:
+			ordinary = append(ordinary, name)
 		}
 	}
-	return out
+	if len(ordinary) > 0 {
+		return ordinary
+	}
+	return secret
 }
 
 // writeTemplateBundle serialises a loaded template's files as a bundle, so
@@ -520,13 +542,30 @@ func cmdTemplate(args []string) error {
 // writeToTemplate is `migrate send --to-template`: the chosen items' files,
 // copied into a template's home/ tree. template.json is written only when
 // missing, so a hand-edited one (actions, conditions) survives a refresh.
-func writeToTemplate(arg, home string, cfg Config, chosen []string, show bool) error {
+func writeToTemplate(arg, home string, cfg Config, chosen []string, show, noIdentity, mayAsk bool) error {
 	dir := arg
 	if !isTemplatePath(arg) {
 		if !templateNameRe.MatchString(arg) {
 			return fmt.Errorf("%q is not a template name (letters, digits, . _ -)", arg)
 		}
 		dir = filepath.Join(userTemplateDir(home), arg)
+	}
+	var who []string // the files that say who you are, when git is going
+	if slices.Contains(chosen, "git") {
+		who = identityFiles(home)
+	}
+	if len(who) > 0 && !noIdentity && mayAsk && !show {
+		var err error
+		if noIdentity, err = askYesNo(fmt.Sprintf("Your git name and email are in %s. Leave them out, so someone else can use this template?", strings.Join(who, " and "))); err != nil {
+			return err
+		}
+	}
+	// Outside your home directory a template is there to be shared, and it
+	// holds no secrets, so a file private to you must not stay unreadable.
+	shared := false
+	if abs, err := filepath.Abs(dir); err == nil {
+		rel, err := filepath.Rel(home, abs)
+		shared = err != nil || rel == ".." || strings.HasPrefix(rel, "../")
 	}
 	verb := "wrote"
 	if show {
@@ -552,6 +591,9 @@ func writeToTemplate(arg, home string, cfg Config, chosen []string, show bool) e
 				if err != nil {
 					return err
 				}
+				if noIdentity && isGitConfig(r) {
+					data, _ = withoutIdentity(data)
+				}
 				dest := filepath.Join(dir, "home", filepath.FromSlash(r))
 				if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 					return err
@@ -560,7 +602,17 @@ func writeToTemplate(arg, home string, cfg Config, chosen []string, show bool) e
 				if err != nil {
 					return err
 				}
-				return os.WriteFile(dest, data, info.Mode().Perm())
+				mode := info.Mode().Perm()
+				if shared {
+					mode |= 0o444
+				}
+				if err := os.WriteFile(dest, data, mode); err != nil {
+					return err
+				}
+				if shared {
+					return os.Chmod(dest, mode) // one saved before this keeps its old mode
+				}
+				return nil
 			})
 			if err != nil {
 				return err
@@ -581,6 +633,13 @@ func writeToTemplate(arg, home string, cfg Config, chosen []string, show bool) e
 		}
 	}
 	fmt.Printf("%s %d file(s) to template %s\n", verb, n, dir)
+	switch {
+	case len(who) == 0:
+	case noIdentity:
+		fmt.Printf("  your git name and email were left out of %s\n", strings.Join(who, " and "))
+	default:
+		fmt.Printf("  note: %s has your git name and email, so anyone who applies this commits as you.\n        Leave them out with --no-identity.\n", strings.Join(who, " and "))
+	}
 	if !show {
 		fmt.Println("  add actions or conditions by editing its template.json; apply with: jat migrate receive --template " + arg)
 	}
@@ -592,7 +651,7 @@ func writeToTemplate(arg, home string, cfg Config, chosen []string, show bool) e
 // writes ~/.bashrc — so files are classified again after the actions ran,
 // and anything an action created is backed up before a template file
 // overwrites it, exactly as if it had been there all along.
-func receiveTemplate(arg string, all, show bool) error {
+func receiveTemplate(arg string, all, show bool, only []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
@@ -649,7 +708,12 @@ func receiveTemplate(arg string, all, show bool) error {
 	}
 
 	var chosen []string
-	if all || show && !stdinIsTerminal() {
+	if len(only) > 0 {
+		// Files were asked for, so its steps are not run.
+		if chosen, err = keepOnly(items, only, home); err != nil {
+			return err
+		}
+	} else if all || show && !stdinIsTerminal() {
 		for _, r := range rows {
 			if r.Selected {
 				chosen = append(chosen, r.ID)
@@ -678,6 +742,9 @@ func receiveTemplate(arg string, all, show bool) error {
 		fmt.Printf("  %-10s %s\n", "skipped", s)
 	}
 	for _, s := range states {
+		if len(only) > 0 {
+			break
+		}
 		state := "to do"
 		switch {
 		case s.check != nil:
@@ -688,6 +755,9 @@ func receiveTemplate(arg string, all, show bool) error {
 		fmt.Printf("  %-10s %s\n", state, s.a.id())
 	}
 	for _, it := range items {
+		if len(it.Files) == 0 {
+			continue // --only left nothing of it
+		}
 		fmt.Printf("  %-10s %-16s %s\n", it.State(), it.Name, describeCounts(it))
 		for _, n := range ghosttyNotes(home, it) {
 			fmt.Println("             note: " + n)
@@ -716,6 +786,11 @@ func receiveTemplate(arg string, all, show bool) error {
 		if !show {
 			if _, items, err = readBundle(bundlePath, home); err != nil {
 				return err
+			}
+			if len(only) > 0 {
+				if _, err := keepOnly(items, only, home); err != nil {
+					return err
+				}
 			}
 		}
 		want := map[string]string{}

@@ -35,6 +35,8 @@ stand-in `op` in `test/testdata/`).
 | `plan.go` | dependency graph, installed detection, install order, dry-run plan and the run itself |
 | `reach.go` | where installers put tools that only a new terminal would find, so later steps of the same run find them |
 | `configs.go` | the curated list of config paths `migrate` may carry |
+| `blocks.go` | the lines in a shell startup file that belong to this machine, kept when another one lands on it |
+| `identity.go` | taking your git name and email out of a template |
 | `transfer.go` | bundle format, the serialiser, and the entry-name guard |
 | `migrate.go` | the `migrate` wizard, `send`, and its transports (file, 1password) |
 | `receive.go` | `migrate receive`: classify a bundle against disk, then write what was ticked |

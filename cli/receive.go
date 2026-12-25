@@ -37,6 +37,7 @@ type bundleFile struct {
 	Rel   string
 	Size  int64
 	State string
+	Kept  []string // this machine's own blocks that stay in it (blocks.go)
 }
 
 type bundleItem struct {
@@ -132,12 +133,13 @@ func walkBundle(bundlePath string, fn func(rel string, hdr *tar.Header, r io.Rea
 func readBundle(bundlePath, home string) (Manifest, []*bundleItem, error) {
 	var files []*bundleFile
 	seen := map[string]*bundleFile{}
-	man, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
+	man, err := walkBundleHere(bundlePath, home, func(l landing) error {
+		rel := l.Rel
 		h := sha256.New()
-		if _, err := io.Copy(h, r); err != nil {
+		if _, err := io.Copy(h, l.R); err != nil {
 			return err
 		}
-		bf := &bundleFile{Rel: rel, Size: hdr.Size, State: diskState(filepath.Join(home, rel), h.Sum(nil))}
+		bf := &bundleFile{Rel: rel, Size: l.Size, State: diskState(filepath.Join(home, rel), h.Sum(nil)), Kept: l.Kept}
 		// ssh-config and ssh-keys both capture .ssh/config, so a path can
 		// appear twice. The later entry is the one extraction leaves behind.
 		if prev, ok := seen[rel]; ok {
@@ -304,7 +306,8 @@ func describeCounts(it *bundleItem) string {
 // prints exactly the lines a real run would and touches nothing.
 func applyBundle(bundlePath, home, key string, want map[string]string, dry bool, out io.Writer) (int, error) {
 	written := 0
-	_, err := walkBundleHere(bundlePath, func(rel string, hdr *tar.Header, r io.Reader) error {
+	_, err := walkBundleHere(bundlePath, home, func(l landing) error {
+		rel := l.Rel
 		state, ok := want[rel]
 		if !ok {
 			return nil
@@ -314,6 +317,9 @@ func applyBundle(bundlePath, home, key string, want map[string]string, dry bool,
 			suffix = "  (overwrites; keeps " + path.Base(rel) + backupSuffix(key) + ")"
 		}
 		fmt.Fprintf(out, "  write  %s%s\n", rel, suffix)
+		for _, k := range l.Kept {
+			fmt.Fprintf(out, "         and keeps %s, which is this machine's own\n", k)
+		}
 		written++
 		if dry {
 			return nil
@@ -325,7 +331,7 @@ func applyBundle(bundlePath, home, key string, want map[string]string, dry bool,
 				return fmt.Errorf("could not back up %s, so it was not overwritten: %w", rel, err)
 			}
 		}
-		mode := hdr.FileInfo().Mode().Perm()
+		mode := l.Mode
 		// The bundle carries no directory entries, so a parent's mode is
 		// inferred: a file nobody else may read does not get a world-listable
 		// directory made for it (~/.ssh).
@@ -340,7 +346,7 @@ func applyBundle(bundlePath, home, key string, want map[string]string, dry bool,
 		if err != nil {
 			return err
 		}
-		if _, err := io.Copy(f, r); err != nil {
+		if _, err := io.Copy(f, l.R); err != nil {
 			f.Close()
 			return err
 		}
@@ -355,19 +361,27 @@ func migrateReceive(args []string) error {
 	all := fs_.Bool("all", false, "skip the picker and apply everything that is not already identical")
 	show := fs_.Bool("show", false, "print what would be written without changing anything")
 	key := fs_.String("key", "", "for --transport vault: which migration, when more than one is waiting")
+	var only []string
+	fs_.Func("only", "write just this `file` of what arrived, skipping the picker (repeat for more)", func(s string) error {
+		only = append(only, s)
+		return nil
+	})
 	tpl := templateFlag(fs_)
 	fs_.Parse(flagsFirst(fs_, args))
+	if len(only) > 0 && *all {
+		return fmt.Errorf("--only and --all are opposites — pick one")
+	}
 
 	// A template is a source in its own right: no bundle, no transport.
 	if *tpl != "" {
 		if fs_.NArg() > 0 || *transport != "" || *key != "" {
 			return fmt.Errorf("--template is its own source — drop the bundle, --transport and --key")
 		}
-		return receiveTemplate(*tpl, *all, *show)
+		return receiveTemplate(*tpl, *all, *show, only)
 	}
 
 	if fs_.NArg() > 1 {
-		return fmt.Errorf("usage: jat migrate receive [<bundle.tar.gz> | <bitwarden-send-link> | --transport vault [--key <key>] | --template <name>] [--all] [--show]")
+		return fmt.Errorf("usage: jat migrate receive [<bundle.tar.gz> | <bitwarden-send-link> | --transport vault [--key <key>] | --template <name>] [--all | --only <file>] [--show]")
 	}
 	// A key only means something to the vault, so it says how the bundle travelled.
 	if *key != "" && *transport == "" && fs_.NArg() == 0 {
@@ -471,6 +485,10 @@ func migrateReceive(args []string) error {
 	rows := receiveRows(items, bundlePath, home, cfg.Preview)
 	var chosen []string
 	switch {
+	case len(only) > 0:
+		if chosen, err = keepOnly(items, only, home); err != nil {
+			return err
+		}
 	case *all || *show && !stdinIsTerminal():
 		for _, r := range rows {
 			if r.Selected {
@@ -498,6 +516,9 @@ func migrateReceive(args []string) error {
 	fmt.Println(header)
 	identical := 0
 	for _, it := range items {
+		if len(it.Files) == 0 {
+			continue // --only left nothing of it
+		}
 		fmt.Printf("  %-10s %-16s %s\n", it.State(), it.Name, describeCounts(it))
 		if it.State() == stateIdentical {
 			identical++
@@ -541,6 +562,38 @@ func migrateReceive(args []string) error {
 			backupSuffix(man.Key), backupKey(man.Key))
 	}
 	return nil
+}
+
+// keepOnly cuts items down to the named files and returns the items left. A
+// name is the path under $HOME, with or without ~/ in front.
+func keepOnly(items []*bundleItem, only []string, home string) ([]string, error) {
+	want := map[string]bool{} // path → seen
+	for _, o := range only {
+		o = strings.TrimPrefix(strings.TrimPrefix(o, home+"/"), "~/")
+		want[path.Clean(o)] = false
+	}
+	var have, chosen []string
+	for _, it := range items {
+		it.Files = slices.DeleteFunc(it.Files, func(f *bundleFile) bool {
+			if !slices.Contains(have, f.Rel) {
+				have = append(have, f.Rel)
+			}
+			_, ok := want[f.Rel]
+			if ok {
+				want[f.Rel] = true
+			}
+			return !ok
+		})
+		if len(it.Files) > 0 {
+			chosen = append(chosen, it.Name)
+		}
+	}
+	for _, o := range slices.Sorted(maps(want)) {
+		if !want[o] {
+			return nil, fmt.Errorf("there is no %s in it. It has:\n  %s", o, strings.Join(have, "\n  "))
+		}
+	}
+	return chosen, nil
 }
 
 func isLink(s string) bool { return strings.HasPrefix(s, "https://") }
