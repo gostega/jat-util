@@ -122,7 +122,7 @@ func (a templateAction) run(tbl map[string]Tool, profile string, dry bool) error
 			return err
 		}
 		if dry {
-			printPlan(steps, profile)
+			printPlan(tbl, steps, profile)
 			return nil
 		}
 		return runPlan(tbl, steps, profile)

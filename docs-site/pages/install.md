@@ -11,7 +11,6 @@ size: 120x32
 keys: down down down down down down down down down down down down down down space
 @ 3 of 41 selected | One press of `space`, three tools ticked: backlog.md needs node, and node needs fnm.
 @ Runtimes 3 Other 5 | Tools are in groups. `tab` moves between them, and typing filters the list.
-@ awscli no install method on debian | jat knows this tool, but not how to install it on this system.
 @ bash installed | Already here. This is checked each time, not remembered.
 @ npm install -g backlog.md | The command it will run. The branches on the left show what each tool needs.
 @ enter confirm · esc/ctrl+c cancel | `enter` starts straight away, printing each command as it runs. `esc` leaves with nothing changed.
@@ -24,6 +23,8 @@ jat install gnupg
 ```
 
 This installs that one tool, and anything it needs that isn't here yet. On a new machine, `jat install node` installs `fnm` and then Node.
+
+If a new terminal needs a line in your shell's startup file to find the tool, jat adds it and shows you the line. Node, pnpm and Ruby are also started once, so a tick means they run.
 
 ## See the plan without running it
 

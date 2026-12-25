@@ -183,6 +183,12 @@ func selfInstall(show, yes bool) error {
 }
 
 func appendLine(path, line string) error {
+	return appendNoted(path, "# added by jat install --self", line)
+}
+
+// appendNoted adds line under a comment saying who put it there, unless the
+// file has it already.
+func appendNoted(path, note, line string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -194,7 +200,7 @@ func appendLine(path, line string) error {
 		return err
 	}
 	defer f.Close()
-	_, err = fmt.Fprintf(f, "\n# added by jat install --self\n%s\n", line)
+	_, err = fmt.Fprintf(f, "\n%s\n%s\n", note, line)
 	return err
 }
 

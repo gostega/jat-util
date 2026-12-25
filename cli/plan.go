@@ -58,6 +58,9 @@ func installed(tbl map[string]Tool, name string) bool {
 	if _, err := lookPath(toolBin(tbl, name)); err != nil && offPath(tbl, name) == "" {
 		return false
 	}
+	if t.Starts && starts(toolPath(tbl, name)) != nil {
+		return false
+	}
 	return len(t.Check) == 0 || runCheck(t.Check)
 }
 
@@ -225,7 +228,7 @@ func buildNamedPlan(tbl map[string]Tool, name, profile string) (steps, missing [
 }
 
 // printPlan is the dry run: exactly what runPlan would do, and nothing.
-func printPlan(steps []planStep, profile string) {
+func printPlan(tbl map[string]Tool, steps []planStep, profile string) {
 	fmt.Printf("install %d tool(s) on %s, in dependency order:\n", len(steps), profile)
 	for _, st := range steps {
 		switch {
@@ -241,6 +244,16 @@ func printPlan(steps []planStep, profile string) {
 				line += "   (" + st.Because + ")"
 			}
 			fmt.Println(line)
+		}
+	}
+	var added []string
+	for _, st := range steps {
+		if st.Skip != "" || st.Manual {
+			continue
+		}
+		if rc, line := startupChange(tbl, st.Name, st.Method, profile); line != "" && !slices.Contains(added, line) {
+			added = append(added, line)
+			fmt.Printf("then add to %s, so new terminals find it:\n    %s\n", rc, line)
 		}
 	}
 }
@@ -292,8 +305,13 @@ func runPlan(tbl map[string]Tool, steps []planStep, profile string) error {
 			fmt.Printf("  ✗ %-14s %v\n", st.Name, err)
 			continue
 		}
+		if err := finishInstall(tbl, st.Name, st.Method, profile); err != nil {
+			failed[st.Name] = "does not start"
+			bad++
+			fmt.Printf("  ✗ %-14s %v\n", st.Name, err)
+			continue
+		}
 		ok++
-		reach(tbl, st.Name)
 		fmt.Printf("  ✓ %-14s %s\n", st.Name, time.Since(start).Round(time.Second))
 	}
 	fmt.Printf("\ninstalled %d, failed %d, already there %d.\n", ok, bad, skipped)

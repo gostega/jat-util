@@ -12,6 +12,8 @@ package cli
 // /Applications instead. Neither set means jat cannot tell. Check, when set,
 // is a command run once Bin is found: the tool counts as installed only if it
 // exits 0 — for tools where presence is not enough (macOS ships bash 3.2).
+// Starts marks a tool that can be present and still not run, for want of a
+// system library: it counts as installed only if `<Bin> --version` works.
 type Tool struct {
 	Group   string
 	Methods map[string]string
@@ -20,6 +22,7 @@ type Tool struct {
 	Bin     string
 	App     string
 	Check   []string
+	Starts  bool
 
 	// Prefer, set only from the user's config, is the method that wins over
 	// the profile order; Installer names the user installer behind it.
@@ -54,6 +57,13 @@ func canonicalTool(tbl map[string]Tool, name string) string {
 	}
 	return name
 }
+
+// nodeLibs is what Node's own builds need that a minimal Debian lacks.
+// Anywhere without apt-get, or with the library, it does nothing.
+const nodeLibs = `{ ! command -v apt-get >/dev/null || ls /usr/lib/*/libatomic.so.1 >/dev/null 2>&1 || sudo apt-get install -y libatomic1; }`
+
+// needUnzip gets unzip first, for installers that stop without it.
+const needUnzip = `{ command -v unzip >/dev/null || ! command -v apt-get >/dev/null || sudo apt-get install -y unzip; } && `
 
 // Seeded from accepted-tools.md.
 var tools = map[string]Tool{
@@ -181,7 +191,7 @@ var tools = map[string]Tool{
 	},
 	"fnm": {
 		Group:   "Package managers",
-		Methods: map[string]string{"brew": "brew install fnm", "curlscript": "curl -fsSL https://fnm.vercel.app/install | bash"},
+		Methods: map[string]string{"brew": "brew install fnm", "curlscript": needUnzip + "curl -fsSL https://fnm.vercel.app/install | bash"},
 		Docs:    "https://github.com/Schniz/fnm",
 	},
 	"mise": {
@@ -206,10 +216,14 @@ var tools = map[string]Tool{
 		Docs:    "https://tailscale.com/download",
 	},
 	"awscli": {
-		Group:   "CLI tools",
-		Bin:     "aws",
-		Methods: map[string]string{"brew": "brew install awscli"},
-		Docs:    "https://aws.amazon.com/cli/",
+		Group: "CLI tools",
+		Bin:   "aws",
+		// AWS's own installer, into the home directory so it needs no root.
+		Methods: map[string]string{
+			"brew":       "brew install awscli",
+			"curlscript": needUnzip + `d=$(mktemp -d) && curl -fsSL -o "$d/aws.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" && unzip -q "$d/aws.zip" -d "$d" && "$d/aws/install" --install-dir "$HOME/.local/aws-cli" --bin-dir "$HOME/.local/bin" --update; rc=$?; rm -rf "$d"; exit $rc`,
+		},
+		Docs: "https://aws.amazon.com/cli/",
 	},
 	"flyctl": {
 		Group:   "CLI tools",
@@ -217,9 +231,16 @@ var tools = map[string]Tool{
 		Docs:    "https://fly.io/docs/flyctl/install/",
 	},
 	"gh": {
-		Group:   "CLI tools",
-		Methods: map[string]string{"brew": "brew install gh"},
-		Docs:    "https://cli.github.com",
+		Group: "CLI tools",
+		// GitHub's own apt repository. Debian's gh package is 2.46, which
+		// GitHub says is broken by API changes and advises against.
+		Methods: map[string]string{
+			"brew": "brew install gh",
+			"apt": `k=$(mktemp) && curl -fsSL -o "$k" https://cli.github.com/packages/githubcli-archive-keyring.gpg && sudo install -D -m 0644 "$k" /etc/apt/keyrings/githubcli-archive-keyring.gpg && ` +
+				`echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null && ` +
+				`sudo apt-get update && sudo apt-get install -y gh; rc=$?; rm -f "$k"; exit $rc`,
+		},
+		Docs: "https://cli.github.com",
 	},
 	"bw": {
 		Group: "CLI tools",
@@ -243,9 +264,14 @@ var tools = map[string]Tool{
 		Docs:    "https://docs.astral.sh/uv/",
 	},
 	"yq": {
-		Group:   "CLI tools",
-		Methods: map[string]string{"brew": "brew install yq"},
-		Docs:    "https://github.com/mikefarah/yq",
+		Group: "CLI tools",
+		// The binary from the project's releases. Debian's yq package is a
+		// different program with the same name.
+		Methods: map[string]string{
+			"brew":       "brew install yq",
+			"curlscript": `mkdir -p "$HOME/.local/bin" && curl -fsSL -o "$HOME/.local/bin/yq.new" "https://github.com/mikefarah/yq/releases/latest/download/yq_$(uname -s | tr A-Z a-z)_$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')" && chmod 755 "$HOME/.local/bin/yq.new" && mv "$HOME/.local/bin/yq.new" "$HOME/.local/bin/yq"`,
+		},
+		Docs: "https://github.com/mikefarah/yq",
 	},
 	"bash": {
 		Group: "CLI tools",
@@ -271,24 +297,30 @@ var tools = map[string]Tool{
 		Docs:    "https://gnupg.org",
 	},
 	"act": {
-		Group:   "CLI tools",
-		Methods: map[string]string{"brew": "brew install act"},
-		Docs:    "https://github.com/nektos/act",
+		Group: "CLI tools",
+		Methods: map[string]string{
+			"brew":       "brew install act",
+			"curlscript": `curl -fsSL https://raw.githubusercontent.com/nektos/act/master/install.sh | bash -s -- -b "$HOME/.local/bin"`,
+		},
+		Docs: "https://github.com/nektos/act",
 	},
 
 	// mise-managed runtimes
 	"node": {
 		Group:   "Runtimes",
-		Methods: map[string]string{"fnm": "fnm install --lts && fnm default lts-latest", "mise": "mise use -g node@lts", "brew": "brew install node"},
+		Starts:  true,
+		Methods: map[string]string{"fnm": "fnm install --lts && fnm default lts-latest && " + nodeLibs, "mise": "mise use -g node@lts && " + nodeLibs, "brew": "brew install node"},
 		Docs:    "https://nodejs.org",
 	},
 	"pnpm": {
 		Group:   "Runtimes",
-		Methods: map[string]string{"mise": "mise use -g pnpm@latest", "npm": "npm install -g pnpm"},
+		Starts:  true,
+		Methods: map[string]string{"mise": "mise use -g pnpm@latest && " + nodeLibs, "npm": "npm install -g pnpm"},
 		Docs:    "https://pnpm.io",
 	},
 	"ruby": {
 		Group:   "Runtimes",
+		Starts:  true,
 		Methods: map[string]string{"mise": "mise use -g ruby@3.4"},
 		Docs:    "https://www.ruby-lang.org",
 	},

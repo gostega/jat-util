@@ -77,7 +77,7 @@ func ensureCLI(c Connector) error {
 	}
 	releasePickerScreen()
 	fmt.Printf("%s needs its command-line tool, %s, which is not installed.\n", c.Label(), exe)
-	printPlan(steps, cfg.Profile)
+	printPlan(tbl, steps, cfg.Profile)
 	ok, err := askYesNo("Install it now?")
 	if err != nil {
 		return err

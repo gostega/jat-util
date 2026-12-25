@@ -270,6 +270,9 @@ func cmdInstall(args []string) error {
 						fmt.Printf("first:   %s is not here yet, so this runs first:\n         %s\n", st.Name, st.Cmd)
 					}
 				}
+				if rc, line := startupChange(tbl, name, method, cfg.Profile); line != "" {
+					fmt.Printf("after:   added to %s, so new terminals find it:\n         %s\n", rc, line)
+				}
 			}
 			return nil
 		}
@@ -289,7 +292,10 @@ func cmdInstall(args []string) error {
 		fmt.Printf("$ %s\n", cmd)
 		c := exec.Command("sh", "-c", cmd)
 		c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
-		return c.Run()
+		if err := c.Run(); err != nil {
+			return err
+		}
+		return finishInstall(tbl, name, method, cfg.Profile)
 	}
 	if fs.NArg() > 1 {
 		return errors.New("usage: jat install [<tool>] [--<method>] [--all] [--dry-run|--preview|--show]  |  jat install --self")
@@ -330,7 +336,7 @@ func cmdInstall(args []string) error {
 		return err
 	}
 	if plan {
-		printPlan(steps, cfg.Profile)
+		printPlan(tbl, steps, cfg.Profile)
 		return nil
 	}
 	return runPlan(tbl, steps, cfg.Profile)
