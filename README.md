@@ -80,6 +80,11 @@ jat install --all --dry-run  # the plan, in dependency order, running nothing (-
   at the end of the run instead of being executed.
 - Naming one tool installs what it needs first: `jat install node` on a new
   machine installs `fnm`, then node. `--show` lists those steps too.
+- When a tool needs a line in your shell's startup file before a new terminal
+  can find it (anything from mise, or a binary in `~/.local/bin`), jat adds it
+  and shows you the line. `--show` prints it too.
+- Node, pnpm and Ruby are started once after installing, and one that does not
+  start is a failure, not a tick.
 - Installs run parents first, stream each command's output, carry on past a
   failure, and skip anything that needed the failed tool.
 

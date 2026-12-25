@@ -9,12 +9,13 @@ import (
 	"testing"
 )
 
-var realToolDirs = toolDirs
+var realToolDirs, realStarts = toolDirs, starts
 
 // GitHub's runners have Homebrew installed off PATH, so a test that calls a
 // machine bare has to mean it.
 func TestMain(m *testing.M) {
 	toolDirs = func(string) []string { return nil }
+	starts = func(string) error { return nil }
 	os.Exit(m.Run())
 }
 

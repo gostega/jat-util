@@ -12,9 +12,8 @@ import (
 // run cannot find what the last one installed.
 
 // toolDirs is where a tool lands when its installer relies on a new terminal
-// to find it. Only tools that others are installed with, or that
-// jat runs itself, are here. A variable
-// so tests never depend on what this machine has.
+// to find it. Only tools that others are installed with, or that jat runs
+// itself, are here. A variable so tests never depend on what this machine has.
 var toolDirs = func(name string) []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -41,7 +40,7 @@ var toolDirs = func(name string) []string {
 		return []string{"/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin"}
 	case "fnm":
 		return fnm
-	case "mise", "bw":
+	case "mise", "act", "awscli", "bw", "yq":
 		return []string{filepath.Join(home, ".local", "bin")}
 	case "node":
 		var dirs []string
@@ -49,6 +48,8 @@ var toolDirs = func(name string) []string {
 			dirs = append(dirs, filepath.Join(d, "aliases", "default", "bin"))
 		}
 		return append(dirs, filepath.Join(data, "mise", "shims"))
+	case "pnpm", "ruby":
+		return []string{filepath.Join(data, "mise", "shims")}
 	}
 	return nil
 }
