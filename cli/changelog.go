@@ -179,7 +179,7 @@ func assembleSection(heading, what string, commits []trailerCommit) changelogDra
 	// "nothing to do" only says something when nothing else does.
 	var real []string
 	for _, u := range upgrades {
-		if !strings.EqualFold(strings.TrimSuffix(u, "."), "nothing to do") {
+		if !nothingToDo(u) {
 			real = append(real, u)
 		}
 	}
@@ -195,6 +195,11 @@ func assembleSection(heading, what string, commits []trailerCommit) changelogDra
 	}
 	d.Section = strings.TrimRight(b.String(), "\n") + "\n"
 	return d
+}
+
+// nothingToDo says whether an Upgrade: line's text asks for nothing.
+func nothingToDo(upgrade string) bool {
+	return strings.EqualFold(strings.TrimSuffix(strings.TrimSpace(upgrade), "."), "nothing to do")
 }
 
 // gapsIn lists the gap lines still in an (edited) section.
@@ -322,7 +327,7 @@ func warnMisplaced(misplaced []string) {
 	if len(misplaced) == 0 {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "warning: these commits write a trailer that git does not parse as one:")
+	fmt.Fprintln(os.Stderr, paintErr.warning("these commits write a trailer that git does not parse as one:"))
 	for _, m := range misplaced {
 		fmt.Fprintln(os.Stderr, "  "+m)
 	}
@@ -351,7 +356,10 @@ func cmdChangelog(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Print(d.Section)
+	fmt.Print(paintOut.notes(d.Section))
+	if len(d.Misplaced) > 0 {
+		fmt.Fprintln(os.Stderr)
+	}
 	warnMisplaced(d.Misplaced)
 	return nil
 }
