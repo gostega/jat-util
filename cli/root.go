@@ -136,7 +136,7 @@ func usage() {
   jat mac default <domain> <key> -string|-bool|-int <value> [--show]
                                      defaults write, skipped when already set
   jat update [--check]             replace this binary with the latest release
-  jat release [patch|minor|major] [--no-changelog] [--yes]
+  jat release [patch|minor|major] [--show] [--no-changelog] [--yes]
                                      write the CHANGELOG.md section from commit trailers,
                                      commit it on main, tag it, and push both
   jat changelog [<since-tag>]        print the next release's section; reads, never writes

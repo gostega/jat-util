@@ -122,6 +122,7 @@ that matches the remote. It needs only jat, git and `gh`.
 jat changelog                 # what the next release's notes will say; changes nothing
 jat release                   # draft the CHANGELOG.md section, then tag and push
 jat release minor             # patch if you don't say; or minor, or major
+jat release --show            # what it would commit, tag and push; changes nothing
 jat release patch --yes       # no questions; an unfinished section is written marked
 jat release --no-changelog    # just the tag, as before
 ```
@@ -143,7 +144,9 @@ jat release --no-changelog    # just the tag, as before
   release, which semver numbers as the next minor. jat says so and offers to
   switch (Enter takes it, and renames the section). With `--yes` it only warns.
 - A trailer separated from the last paragraph by a blank line is not a trailer
-  to git; `jat changelog` and `jat release` name those commits.
+  to git; `jat changelog` and `jat release` name those commits. With `--yes`,
+  `jat release` stops rather than release without what they say: put it under
+  `## Unreleased` by hand.
 
 ## ABOUT
 

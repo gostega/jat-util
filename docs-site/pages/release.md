@@ -18,7 +18,7 @@ Upgrade: nothing to do
 - `Release-Note` is the sentence people will read.
 - `Upgrade` says what someone must do when they update.
 
-A blank line between these and any `Co-Authored-By` line hides them from git. jat warns you when that happens.
+A blank line between these and any `Co-Authored-By` line hides them from git. jat warns you when that happens, and `--yes` won't release until you deal with it.
 
 ## See the notes
 
@@ -32,8 +32,10 @@ This only prints. It changes nothing.
 
 ## Release it
 
+`jat release --show` prints the version, the notes and what would be pushed, and does none of it.
+
 `jat release minor`, from an up-to-date `main`, shows the notes and asks before doing anything. Then it saves them to `CHANGELOG.md`, tags the release and pushes both together.
 
 - **Something missing:** if the notes are incomplete, they open in your editor first.
 - **Wrong number:** if you ask for a patch but the notes add a feature, jat suggests the next minor version instead.
-- **`--yes`** skips the questions. It still prints warnings, but does not stop for them, so check `jat changelog` first.
+- **`--yes`** skips the questions. It stops if a commit was left out of the notes, but only warns about anything else, so check `jat release --show` first.
