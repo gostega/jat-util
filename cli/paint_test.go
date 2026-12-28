@@ -15,6 +15,9 @@ func TestPaintingNotesOnlyAddsColour(t *testing.T) {
 	section := "## v0.2.0 — 2026-12-25\n\n### Added\n\n- A `widget`,\twith a tab.\n  and a second line\n\n### Odd\n\n- x\n\n" +
 		gapMarker + " fold them:\n  - run `a`\n  - run b\n\nUpgrade: run `c`\n"
 	p := newPainter(io.Discard)
+	was := lightBackground
+	defer func() { lightBackground = was }()
+	lightBackground = func() bool { return false } // not what this terminal is
 
 	p.r.SetColorProfile(termenv.Ascii)
 	if got := p.notes(section); got != section {
@@ -38,13 +41,11 @@ func TestPaintingNotesOnlyAddsColour(t *testing.T) {
 			t.Errorf("yellow is %v, want %v: %q", yellow, want, l)
 		}
 	}
-	was := lightBackground
-	defer func() { lightBackground = was }()
 	lightBackground = func() bool { return true }
 	if s := p.warning("x"); strings.Contains(s, "\x1b[1;93m") || !strings.Contains(s, "38;5;130m") {
 		t.Errorf("bright yellow text on a light background: %q", s)
 	}
-	lightBackground = was
+	lightBackground = func() bool { return false }
 	if s := p.notes("Upgrade: nothing to do\n"); strings.Contains(s, "93m") {
 		t.Errorf("nothing to do is marked as a warning: %q", s)
 	}

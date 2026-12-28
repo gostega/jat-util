@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/mattn/go-isatty"
 	"github.com/muesli/termenv"
 )
 
@@ -22,6 +23,11 @@ type painter struct{ r *lipgloss.Renderer }
 func newPainter(w io.Writer) painter {
 	r := lipgloss.NewRenderer(w)
 	r.SetHasDarkBackground(true) // never ask the terminal; see pickStyle
+	// Settled here, because CLICOLOR_FORCE makes lipgloss colour a pipe too,
+	// and these notes get piped into files.
+	if f, ok := w.(*os.File); !ok || !isatty.IsTerminal(f.Fd()) && !isatty.IsCygwinTerminal(f.Fd()) {
+		r.SetColorProfile(termenv.Ascii)
+	}
 	return painter{r}
 }
 
@@ -57,8 +63,10 @@ func (p painter) bold(s string) string {
 // where bright yellow and cyan text can hardly be read.
 var onLight = map[string]string{"9": "1", "10": "2", "11": "130", "12": "4", "13": "5", "14": "6"}
 
-// lightBackground is what the terminal said when Bubble Tea asked at startup,
-// so it costs nothing here. No answer counts as dark.
+// lightBackground is what the terminal said at startup. Bubble Tea's package
+// init asks, before main runs, whatever the command; lipgloss keeps the answer
+// and never asks twice, so nothing is read from the terminal here. No answer
+// counts as dark. (Bubble Tea v2 stops asking: find another way then.)
 var lightBackground = func() bool { return !lipgloss.HasDarkBackground() }
 
 func textColour(c string) lipgloss.Color {

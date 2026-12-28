@@ -25,6 +25,16 @@ type tui struct {
 	in  chan []byte
 }
 
+// noPty skips a test that needs a terminal where there is none to be had. CI
+// has one, so there it is a failure: a skip would hide that nothing ran.
+func noPty(t *testing.T, err error) {
+	t.Helper()
+	if os.Getenv("CI") != "" {
+		t.Fatalf("no pty available: %v", err)
+	}
+	t.Skipf("no pty available: %v", err)
+}
+
 func startTUI(t *testing.T, home string, cols, rows int, args ...string) *tui {
 	t.Helper()
 	return startTUIPath(t, home, os.Getenv("PATH"), cols, rows, args...)
@@ -39,7 +49,7 @@ func startTUIPath(t *testing.T, home, path string, cols, rows int, args ...strin
 	cmd.Env = []string{"HOME=" + home, "PATH=" + path, "TERM=xterm-256color", noBrew}
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: uint16(rows), Cols: uint16(cols)})
 	if err != nil {
-		t.Skipf("no pty available: %v", err)
+		noPty(t, err)
 	}
 	s := &tui{t: t, f: f, cmd: cmd, in: make(chan []byte, 64)}
 	go func() {
