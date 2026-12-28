@@ -5,6 +5,14 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.12.0 — 2026-12-28
+
+### Changed
+
+- `jat release` shows the suggested version in a warning colour, and `jat changelog` and `jat release` are formatted on a terminal.
+
+Upgrade: nothing to do
+
 ## v0.11.0 — 2026-12-25
 
 ### Added
