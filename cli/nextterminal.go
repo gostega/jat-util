@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -23,7 +24,7 @@ var startPath = os.Getenv("PATH")
 
 // localBinTools are put in ~/.local/bin by their curlscript, which is on PATH
 // on Debian only if it existed at login, and never on a stock Mac.
-var localBinTools = []string{"act", "awscli", "bw", "yq"}
+var localBinTools = []string{"act", "awscli", "bw", "screen-cam", "yq"}
 
 // startupLine is the line rc needs for a new terminal to find what method
 // just installed, or "" when it is there already or none is needed.
@@ -102,6 +103,9 @@ func finishInstall(tbl map[string]Tool, name, method, profile string) error {
 	}
 	if tbl[name].Starts {
 		if err := starts(toolPath(tbl, name)); err != nil {
+			if errors.Is(err, exec.ErrNotFound) { // `curl … | sh` succeeds when the download fails
+				return fmt.Errorf("the installer finished, but %s is not here", toolBin(tbl, name))
+			}
 			return fmt.Errorf("it was installed, but it does not start: %w", err)
 		}
 	}

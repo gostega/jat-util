@@ -26,6 +26,8 @@ jat update --check    # what you have, and what is latest
 jat update            # replace it with the latest release
 ```
 
+`jat update screen-cam` does the same for [Screen Cam](https://github.com/gostega/screen-cam), an app jat can install on Linux. It runs the app's own installer, then checks that you have the new version.
+
 ## What do you want to do?
 
 - [Install your tools](install.html): pick from a menu, see what needs what.

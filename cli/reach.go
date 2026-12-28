@@ -40,7 +40,7 @@ var toolDirs = func(name string) []string {
 		return []string{"/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin"}
 	case "fnm":
 		return fnm
-	case "mise", "act", "awscli", "bw", "yq":
+	case "mise", "act", "awscli", "bw", "screen-cam", "yq":
 		return []string{filepath.Join(home, ".local", "bin")}
 	case "node":
 		var dirs []string

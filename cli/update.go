@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -23,7 +24,13 @@ func assetName() string {
 func cmdUpdate(args []string) error {
 	fs := flag.NewFlagSet("update", flag.ExitOnError)
 	check := fs.Bool("check", false, "report the latest version without installing it")
-	fs.Parse(args)
+	fs.Parse(flagsFirst(fs, args))
+	if fs.NArg() > 1 {
+		return errors.New("usage: jat update [<app>] [--check]")
+	}
+	if fs.NArg() == 1 && fs.Arg(0) != "jat" {
+		return updateApp(fs.Arg(0), *check)
+	}
 
 	latest, err := latestReleaseTag(repo)
 	if err != nil {
