@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -45,10 +46,8 @@ func cmdUpdate(args []string) error {
 	if latest == "" {
 		return fmt.Errorf("%s has no published releases to update to — cut one with `jat release`", repo)
 	}
-	// Anything that isn't a plain semver came from a local build: the Makefile
-	// stamps in `git describe`, so an untagged tree yields a bare sha and a
-	// modified one a -dirty suffix. None of those should be silently replaced
-	// by a release binary.
+	// Anything that isn't a plain semver came from a local build, which should
+	// not be silently replaced by a release binary.
 	if !isReleaseVersion(Version) {
 		return fmt.Errorf("this is a local build (version %q) — refusing to replace it with release %s; use `make install` instead", Version, latest)
 	}
@@ -124,8 +123,13 @@ func sameVersion(a, b string) bool {
 	return strings.TrimPrefix(a, "v") == strings.TrimPrefix(b, "v")
 }
 
+var releaseVersionRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)
+
 // isReleaseVersion reports whether v looks like it came from a release build
-// rather than a local one. "1.2.3" yes; "dev", "b9bdf3f", "1.2.3-dirty" no.
+// rather than a local one. Local builds are stamped with `git describe`: a
+// bare sha before the first tag, "1.2.3-4-gb9bdf3f" after one, "-dirty" when
+// the tree was modified. Release candidates are never published, so one of
+// those is local too.
 func isReleaseVersion(v string) bool {
-	return semverRe.MatchString(v) && !strings.HasSuffix(v, "-dirty")
+	return releaseVersionRe.MatchString(v)
 }

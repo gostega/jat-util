@@ -69,6 +69,10 @@ func TestIsReleaseVersion(t *testing.T) {
 		"b9bdf3f":     false, // untagged local build
 		"1.2.3-dirty": false, // built from a modified tree
 		"":            false,
+
+		"1.2.3-4-gb9bdf3f":        false, // built between two releases
+		"v1.2.3-4-gb9bdf3f-dirty": false,
+		"1.2.3-rc1":               false, // never published
 	} {
 		if got := isReleaseVersion(v); got != want {
 			t.Errorf("isReleaseVersion(%q) = %v, want %v", v, got, want)
