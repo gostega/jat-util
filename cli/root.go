@@ -493,6 +493,9 @@ func resolve(t Tool, profile, override string) (method, cmd string, err error) {
 		return "", "", fmt.Errorf("unknown profile %q — run: jat init", profile)
 	}
 	for _, m := range order {
+		if len(t.Only) > 0 && !slices.Contains(t.Only, profile) {
+			break
+		}
 		if cmd, ok := t.Methods[m]; ok {
 			return m, cmd, nil
 		}
