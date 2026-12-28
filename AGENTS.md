@@ -164,7 +164,10 @@ non-`rc` tags.
   on `main`.
 - Semantic versioning: a new user-visible capability bumps the minor; fixes
   and purely cosmetic changes bump the patch.
-- Never push, force-push, tag remotely or delete remotely unless asked.
+- Push the working branch as work lands and open a pull request; James merges
+  it. Check the outgoing commits for secrets and personal data first: this
+  repo is public.
+- Never force-push, push a tag, delete remotely or push to `main` unless asked.
 
 ### Changelog via git trailers
 
