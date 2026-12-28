@@ -110,7 +110,8 @@ non-`rc` tags.
 - **Version is never a literal in source.** `cli.Version` and `cli.Commit` are
   set by `ldflags` (`-X github.com/gostega/jat-util/cli.Version=…`) from the
   Makefile and the release workflow. A binary reporting
-  `dev` was built from source and `jat update` deliberately will not replace it.
+  `dev` was built from source. `jat update` replaces any local build with the
+  latest release, on purpose: it is the way back from one.
 - **Release asset names are a contract.** `assetName()` in `update.go` must
   match what the workflow uploads. Change both or neither.
 - **`configs.go` is a curated list, not a sweep.** Send only touches paths

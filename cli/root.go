@@ -15,8 +15,7 @@ import (
 )
 
 // Stamped in at link time by the Makefile / release workflow. A binary still
-// reporting "dev" was built straight from source, which is how `jat update`
-// knows not to replace it.
+// reporting "dev" was built straight from source with a plain `go build`.
 var (
 	Version = "dev"
 	Commit  = "unknown"

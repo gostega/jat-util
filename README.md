@@ -59,10 +59,11 @@ jat update                             # replace this binary with the latest rel
 ```
 
 `update` swaps the file in place by rename, so it is safe to run from the
-binary being replaced. It only updates a binary that came from a release: a
-build from source reports `dev` (or a bare commit hash) and is left alone —
-rebuild with `make install` instead. Release candidates (`-rcN` tags) are
-built by CI but never published, so `update` never offers one.
+binary being replaced. A build from source is replaced too, even one that is
+ahead of the release, so this is also how to get back from a local build; jat
+says when that is what it is doing, and `make install` puts the build back.
+Release candidates (`-rcN` tags) are built by CI but never published, so
+`update` never offers one.
 
 ## INSTALLING TOOLS
 
