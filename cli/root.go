@@ -134,7 +134,8 @@ func usage() {
   jat mac dock-clean [--show]        take Apple's bundled apps out of the Dock, keep the rest
   jat mac default <domain> <key> -string|-bool|-int <value> [--show]
                                      defaults write, skipped when already set
-  jat update [--check]             replace this binary with the latest release
+  jat update [--check]               replace this binary with the latest release
+  jat update <app> [--check]         the same for an app that jat installs from its releases
   jat release [patch|minor|major] [--show] [--no-changelog] [--yes]
                                      write the CHANGELOG.md section from commit trailers,
                                      commit it on main, tag it, and push both

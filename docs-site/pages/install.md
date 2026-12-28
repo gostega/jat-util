@@ -9,7 +9,7 @@ home: new
 run: jat install
 size: 120x32
 keys: down down down down down down down down down down down down down down space
-@ 3 of 41 selected | One press of `space`, three tools ticked: backlog.md needs node, and node needs fnm.
+@ 3 of 42 selected | One press of `space`, three tools ticked: backlog.md needs node, and node needs fnm.
 @ Runtimes 3 Other 5 | Tools are in groups. `tab` moves between them, and typing filters the list.
 @ bash installed | Already here. This is checked each time, not remembered.
 @ npm install -g backlog.md | The command it will run. The branches on the left show what each tool needs.
@@ -24,7 +24,7 @@ jat install gnupg
 
 This installs that one tool, and anything it needs that isn't here yet. On a new machine, `jat install node` installs `fnm` and then Node.
 
-If a new terminal needs a line in your shell's startup file to find the tool, jat adds it and shows you the line. Node, pnpm and Ruby are also started once, so a tick means they run.
+If a new terminal needs a line in your shell's startup file to find the tool, jat adds it and shows you the line. Node, pnpm, Ruby and Screen Cam are also asked for their version, so a tick means they run.
 
 ## See the plan without running it
 

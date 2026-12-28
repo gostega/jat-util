@@ -26,6 +26,8 @@ func TestResolve(t *testing.T) {
 		{tool: "gh", profile: "freebsd", wantErr: true},                // unknown profile
 		{tool: "ghostty", profile: "debian", want: "apt"},              // the community .deb
 		{tool: "magnet", profile: "debian", wantErr: true},             // App Store only, so nothing on linux
+		{tool: "screen-cam", profile: "debian", want: "curlscript"},
+		{tool: "screen-cam", profile: "macos", wantErr: true}, // a Linux app: its script exists, and would only fail
 	}
 
 	for _, c := range cases {

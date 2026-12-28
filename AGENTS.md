@@ -61,6 +61,7 @@ stand-in `op` in `test/testdata/`).
 | `action.go` | a template's non-file steps; each kind is an existing jat command plus a "done?" check |
 | `shell.go` | `jat shell`: make an installed shell the login shell (`/etc/shells`, `chsh`) |
 | `update.go` | self-update from GitHub releases; asset naming |
+| `updateapp.go` | `jat update <app>`: compares versions and checks the result; the app's own installer does the replacing. A tool joins by setting `Repo` in `tools.go` |
 | `nextterminal.go` | after an install: the startup-file line a new terminal needs, and whether the tool starts |
 | `release.go` | `jat release`: tag and publish the repo it runs in (from the remote URL, or `--repo`), from a clean, in-sync HEAD; version from its tags checked against its latest GitHub release |
 | `releasenotes.go` | the CHANGELOG.md section on its way to the tag: draft, settle the gaps (editor, or `--yes`), commit, the tag message |
@@ -162,8 +163,8 @@ non-`rc` tags.
   will …".
 - Work on a branch; merge into `main` as whole, tested chunks. Release tags go
   on `main`.
-- Semantic versioning: a new user-visible capability bumps the minor, fixes
-  bump the patch.
+- Semantic versioning: a new user-visible capability bumps the minor; fixes
+  and purely cosmetic changes bump the patch.
 - Push the working branch as work lands and open a pull request; James merges
   it. Check the outgoing commits for secrets and personal data first: this
   repo is public.
