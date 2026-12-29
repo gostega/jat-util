@@ -5,6 +5,18 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.14.0 — 2026-12-30
+
+### Added
+
+- When the notes still need finishing, `jat release` lets you press `b` to pick another editor.
+
+### Fixed
+
+- `jat release` and `jat template edit` now work with VS Code and other editors that open their own window: jat waits until you close the file. Before, the editor opened empty.
+
+Upgrade: nothing to do
+
 ## v0.13.0 — 2026-12-29
 
 ### Added
