@@ -108,13 +108,15 @@ func (n *releaseNotes) settle(yes bool) error {
 func (n *releaseNotes) edit() error {
 	version := blockVersion(n.section)
 	for {
+		var problems []string
 		edited, err := editText(n.section, "jat-release-"+version+"-*.md")
 		if err != nil {
-			return err
+			// Not the end: another editor may work.
+			problems = append(problems, err.Error())
+		} else {
+			n.section = strings.TrimRight(strings.TrimLeft(edited, "\n"), "\n") + "\n"
 		}
-		n.section = strings.TrimRight(strings.TrimLeft(edited, "\n"), "\n") + "\n"
 		n.gaps = gapsIn(n.section)
-		var problems []string
 		if !strings.HasPrefix(n.section, "## ") || blockVersion(n.section) != version {
 			problems = append(problems, fmt.Sprintf("the first line must stay a `## %s …` heading", version))
 		}
@@ -130,14 +132,34 @@ func (n *releaseNotes) edit() error {
 		for _, p := range problems {
 			fmt.Println("  - " + p)
 		}
-		fmt.Print(paintOut.bold("Edit again, or abort?") + " [E/a] ")
+		if err := editAgain(); err != nil {
+			return err
+		}
+	}
+}
+
+// editAgain returns when the section should be opened again, in the same editor
+// or another one, and with an error when the user gives up.
+func editAgain() error {
+	for {
+		fmt.Print(paintOut.bold("Edit again, abort, or go back and pick another editor?") + " [E/a/b=back] ")
 		line, err := stdinReader.ReadString('\n')
 		if err != nil && line == "" {
 			return err
 		}
-		if a := strings.ToLower(strings.TrimSpace(line)); a == "a" || a == "abort" {
+		switch strings.ToLower(strings.TrimSpace(line)) {
+		case "a", "abort":
 			return fmt.Errorf("aborted: nothing was committed or tagged")
+		case "b", "back":
+			picked, err := pickEditor()
+			if err != nil {
+				return err
+			}
+			if !picked {
+				continue
+			}
 		}
+		return nil
 	}
 }
 

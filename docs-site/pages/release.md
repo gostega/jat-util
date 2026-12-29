@@ -36,6 +36,6 @@ This only prints. It changes nothing.
 
 `jat release minor`, from an up-to-date `main`, shows the notes and asks before doing anything. Then it saves them to `CHANGELOG.md`, tags the release and pushes both together.
 
-- **Something missing:** if the notes are incomplete, they open in your editor first. In VS Code or another editor with its own window, save the file and close its tab to carry on.
+- **Something missing:** if the notes are incomplete, they open in your editor first. In VS Code or another editor with its own window, save the file and close its tab to carry on. If something is still missing, press `b` to pick another editor.
 - **Wrong number:** if you ask for a patch but the notes add a feature, jat suggests the next minor version instead.
 - **`--yes`** skips the questions. It stops if a commit was left out of the notes, but only warns about anything else, so check `jat release --show` first.

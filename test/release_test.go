@@ -262,22 +262,40 @@ func TestReleaseNoChangelogOnlyTags(t *testing.T) {
 	}
 }
 
+// writeNotes is a stand-in editor's script: it finishes the section.
+const writeNotes = `v=$(head -n 1 "$1")` + "\n" +
+	`printf '%s\n\n### Fixed\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"
+
 // On a terminal, an unfinished section opens in the editor, and the release
 // waits for the gaps to go.
 func TestReleaseEditsGapsOnATerminal(t *testing.T) {
-	const write = `v=$(head -n 1 "$1")` + "\n" +
-		`printf '%s\n\n### Fixed\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"
 	t.Run("in the terminal", func(t *testing.T) {
-		releaseWithEditor(t, "editor", "#!/bin/sh\n"+write)
+		releaseWithEditor(t, "editor", "#!/bin/sh\n"+writeNotes)
 	})
 	// VS Code returns at once unless it is told to wait, and jat then removed
 	// the file it was about to show: this one does the same.
 	t.Run("in its own window", func(t *testing.T) {
-		releaseWithEditor(t, "code", "#!/bin/sh\n[ \"$1\" = --wait ] || exit 0\nshift\n"+write)
+		releaseWithEditor(t, "code", "#!/bin/sh\n[ \"$1\" = --wait ] || exit 0\nshift\n"+writeNotes)
 	})
 }
 
-func releaseWithEditor(t *testing.T, name, script string) {
+// An editor that is the wrong one, or does not start, can be swapped at the
+// prompt; what was written so far goes along.
+func TestReleasePicksAnotherEditor(t *testing.T) {
+	releaseWithEditor(t, "wrong", "#!/bin/sh\nexit 3\n", func(home string, waitFor func(string), send func(string)) {
+		writeFiles(t, home, map[string]string{"right": "#!/bin/sh\n" + writeNotes})
+		os.Chmod(filepath.Join(home, "right"), 0o755)
+		waitFor("[E/a/b=back]")
+		send("b\r")
+		waitFor("(the one just used)")
+		waitFor("[Enter=back]")
+		send("no-such-editor\r")
+		waitFor("no-such-editor is not installed")
+		send(filepath.Join(home, "right") + "\r")
+	})
+}
+
+func releaseWithEditor(t *testing.T, name, script string, before ...func(home string, waitFor func(string), send func(string))) {
 	r := newRelRepo(t, "", "tools: something with no trailers")
 	editor := filepath.Join(r.home, name)
 	writeFiles(t, r.home, map[string]string{name: script})
@@ -318,6 +336,9 @@ func releaseWithEditor(t *testing.T, name, script string) {
 				t.Fatalf("no %q:\n%s", s, all.String())
 			}
 		}
+	}
+	for _, step := range before {
+		step(r.home, waitFor, func(keys string) { f.Write([]byte(keys)) })
 	}
 	waitFor("[y/N/e=edit]")
 	if !strings.Contains(all.String(), "Opening it in your editor") || !strings.Contains(all.String(), "- Written by hand.") {

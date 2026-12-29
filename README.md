@@ -159,6 +159,7 @@ jat release --no-changelog    # just the tag, as before
   one is left. With `--yes` it is written as it is, with a warning.
 - An editor with its own window, like VS Code, works too: jat adds the flag that
   makes it wait (`code --wait`). Save the file, then close its tab to carry on.
+  If the notes still are not finished, `b` lets you pick another editor.
 - A patch release whose notes have an `### Added` section is a feature
   release, which semver numbers as the next minor. jat says so and offers to
   switch (Enter takes it, and renames the section). With `--yes` it only warns.
