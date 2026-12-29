@@ -113,7 +113,9 @@ func (n *releaseNotes) edit() error {
 		if err != nil {
 			// Not the end: another editor may work.
 			problems = append(problems, err.Error())
-		} else {
+		}
+		// What was saved is kept even then, unless there is nothing in it.
+		if err == nil || strings.TrimSpace(edited) != "" {
 			n.section = strings.TrimRight(strings.TrimLeft(edited, "\n"), "\n") + "\n"
 		}
 		n.gaps = gapsIn(n.section)
@@ -168,7 +170,8 @@ func firstLine(s string) string {
 	return l
 }
 
-// editText round-trips text through the editor.
+// editText round-trips text through the editor. When the editor fails, what it
+// saved comes back with the error.
 func editText(text, pattern string) (string, error) {
 	f, err := os.CreateTemp("", pattern)
 	if err != nil {
@@ -182,10 +185,15 @@ func editText(text, pattern string) (string, error) {
 	f.Close()
 	cmd := editorCommand(f.Name())
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("editor %q: %w", editor(), err)
-	}
+	runErr := cmd.Run()
 	b, err := os.ReadFile(f.Name())
+	if runErr != nil {
+		runErr = fmt.Errorf("editor %q: %w", editor(), runErr)
+		if err != nil {
+			runErr = fmt.Errorf("%w; and what it saved could not be read: %v", runErr, err)
+		}
+		return string(b), runErr
+	}
 	return string(b), err
 }
 

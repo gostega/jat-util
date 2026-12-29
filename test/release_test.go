@@ -279,19 +279,20 @@ func TestReleaseEditsGapsOnATerminal(t *testing.T) {
 	})
 }
 
-// An editor that is the wrong one, or does not start, can be swapped at the
-// prompt; what was written so far goes along.
+// An editor that fails can be swapped at the prompt, and what it saved goes
+// along: the second one here changes nothing.
 func TestReleasePicksAnotherEditor(t *testing.T) {
-	releaseWithEditor(t, "wrong", "#!/bin/sh\nexit 3\n", func(home string, waitFor func(string), send func(string)) {
-		writeFiles(t, home, map[string]string{"right": "#!/bin/sh\n" + writeNotes})
-		os.Chmod(filepath.Join(home, "right"), 0o755)
+	releaseWithEditor(t, "failing", "#!/bin/sh\n"+writeNotes+"exit 3\n", func(home string, waitFor func(string), send func(string)) {
+		writeFiles(t, home, map[string]string{"my tools/other": "#!/bin/sh\n"})
+		other, missing := filepath.Join(home, "my tools", "other"), filepath.Join(home, "missing")
+		os.Chmod(other, 0o755)
 		waitFor("[E/a/b=back]")
 		send("b\r")
 		waitFor("(the one just used)")
 		waitFor("[Enter=back]")
-		send("no-such-editor\r")
-		waitFor("no-such-editor is not installed")
-		send(filepath.Join(home, "right") + "\r")
+		send(missing + "\r")
+		waitFor(missing + " is not installed")
+		send(`"` + other + `"` + "\r")
 	})
 }
 
