@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -29,6 +30,9 @@ func TestWaiting(t *testing.T) {
 		{"env FOO=1 code -n", "env FOO=1 code --wait -n", true},
 		{"/usr/bin/env -i -u BAR code", "/usr/bin/env -i -u BAR code --wait", true},
 		{"FOO=code vim", "FOO=code vim", false},
+		{`code --user-data-dir "/tmp/a -w b"`, `code --wait --user-data-dir "/tmp/a -w b"`, true},
+		{`code "-w"`, `code "-w"`, true},
+		{`"/tmp/co\de"`, `"/tmp/co\de"`, false},
 		{"", "", false},
 	} {
 		got, window := waiting(c.in)
@@ -74,6 +78,22 @@ func TestEditorSeesThroughSensibleEditor(t *testing.T) {
 	check("$EDITOR wins", "vim")
 }
 
+// readWord has to split a command where sh does.
+func TestReadWordMatchesSh(t *testing.T) {
+	for _, command := range []string{
+		`plain arg`, `"/opt/my tools/ed" -n`, `'/opt/my tools/ed' -n`, `/opt/my\ tools/ed -n`,
+		`"/tmp/co\de" x`, `"a\"b" x`, `"a\\b" x`, `'a\b' x`, `a"b c"'d e'f g`, `"it's" x`, `"" x`,
+	} {
+		out, err := exec.Command("sh", "-c", "set -- "+command+`; printf %s "$1"`).Output()
+		if err != nil {
+			t.Fatalf("sh: %s: %v", command, err)
+		}
+		if got, _ := readWord(command, 0); got != string(out) {
+			t.Errorf("readWord(%s) = %q, sh reads %q", command, got, out)
+		}
+	}
+}
+
 func TestStartable(t *testing.T) {
 	home := t.TempDir()
 	dir := filepath.Join(home, "my tools")
@@ -92,6 +112,8 @@ func TestStartable(t *testing.T) {
 		`~/my\ tools/ed`:               true,
 		`"$HOME/my tools/ed"`:          true,
 		"env FOO=1 ed":                 true,
+		"env PATH=/elsewhere theirs":   true, // only env can tell
+		"env -S 'theirs --flag'":       true,
 		dir + "/ed":                    false, // sh splits it too
 		"FOO=1":                        false,
 		filepath.Join(home, "missing"): false,

@@ -188,7 +188,11 @@ func editText(text, pattern string) (string, error) {
 	runErr := cmd.Run()
 	b, err := os.ReadFile(f.Name())
 	if runErr != nil {
-		return string(b), fmt.Errorf("editor %q: %w", editor(), runErr)
+		runErr = fmt.Errorf("editor %q: %w", editor(), runErr)
+		if err != nil {
+			runErr = fmt.Errorf("%w; and what it saved could not be read: %v", runErr, err)
+		}
+		return string(b), runErr
 	}
 	return string(b), err
 }
