@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -147,23 +146,7 @@ func firstLine(s string) string {
 	return l
 }
 
-// editor is the user's editor command; a variable so tests can stand one in.
-var editor = func() string {
-	for _, v := range []string{"VISUAL", "EDITOR"} {
-		if e := strings.TrimSpace(os.Getenv(v)); e != "" {
-			return e
-		}
-	}
-	for _, e := range []string{"sensible-editor", "nano", "vi"} {
-		if _, err := exec.LookPath(e); err == nil {
-			return e
-		}
-	}
-	return "vi"
-}
-
-// editText round-trips text through the editor. The editor command may carry
-// arguments ("code --wait"), so it runs through sh like git's does.
+// editText round-trips text through the editor.
 func editText(text, pattern string) (string, error) {
 	f, err := os.CreateTemp("", pattern)
 	if err != nil {
@@ -175,7 +158,7 @@ func editText(text, pattern string) (string, error) {
 		return "", err
 	}
 	f.Close()
-	cmd := exec.Command("sh", "-c", editor()+` "$1"`, "editor", f.Name())
+	cmd := editorCommand(f.Name())
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("editor %q: %w", editor(), err)

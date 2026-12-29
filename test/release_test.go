@@ -265,11 +265,22 @@ func TestReleaseNoChangelogOnlyTags(t *testing.T) {
 // On a terminal, an unfinished section opens in the editor, and the release
 // waits for the gaps to go.
 func TestReleaseEditsGapsOnATerminal(t *testing.T) {
+	const write = `v=$(head -n 1 "$1")` + "\n" +
+		`printf '%s\n\n### Fixed\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"
+	t.Run("in the terminal", func(t *testing.T) {
+		releaseWithEditor(t, "editor", "#!/bin/sh\n"+write)
+	})
+	// VS Code returns at once unless it is told to wait, and jat then removed
+	// the file it was about to show: this one does the same.
+	t.Run("in its own window", func(t *testing.T) {
+		releaseWithEditor(t, "code", "#!/bin/sh\n[ \"$1\" = --wait ] || exit 0\nshift\n"+write)
+	})
+}
+
+func releaseWithEditor(t *testing.T, name, script string) {
 	r := newRelRepo(t, "", "tools: something with no trailers")
-	editor := filepath.Join(r.home, "editor")
-	writeFiles(t, r.home, map[string]string{"editor": "#!/bin/sh\n" +
-		`v=$(head -n 1 "$1")` + "\n" +
-		`printf '%s\n\n### Fixed\n\n- Written by hand.\n\nUpgrade: nothing to do\n' "$v" > "$1"` + "\n"})
+	editor := filepath.Join(r.home, name)
+	writeFiles(t, r.home, map[string]string{name: script})
 	os.Chmod(editor, 0o755)
 	cmd := exec.Command(jat, "release", "patch", "--repo", "o/r")
 	cmd.Dir, cmd.Env = r.dir, append(r.env, "EDITOR="+editor)

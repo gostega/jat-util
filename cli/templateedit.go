@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -684,7 +683,7 @@ func (m *editModel) openEditor() tea.Cmd {
 		m.refuse("%v", err)
 		return nil
 	}
-	return tea.ExecProcess(exec.Command("sh", "-c", editor()+` "$1"`, "sh", p), func(err error) tea.Msg {
+	return tea.ExecProcess(editorCommand(p), func(err error) tea.Msg {
 		defer os.RemoveAll(dir)
 		if err != nil {
 			return editedMsg{err: err}

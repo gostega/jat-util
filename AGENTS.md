@@ -65,6 +65,7 @@ stand-in `op` in `test/testdata/`).
 | `nextterminal.go` | after an install: the startup-file line a new terminal needs, and whether the tool starts |
 | `release.go` | `jat release`: tag and publish the repo it runs in (from the remote URL, or `--repo`), from a clean, in-sync HEAD; version from its tags checked against its latest GitHub release |
 | `releasenotes.go` | the CHANGELOG.md section on its way to the tag: draft, settle the gaps (editor, or `--yes`), commit, the tag message |
+| `editor.go` | which editor to open and how to make it wait: one with its own window returns at once unless it is told to (`waitFlags`) |
 | `paint.go` | colour for what `jat changelog` and `jat release` print, on a terminal only; never in what is committed or tagged |
 | `changelog.go` | `jat changelog`, and the section built from commit trailers; where a section goes in CHANGELOG.md |
 
