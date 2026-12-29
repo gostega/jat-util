@@ -5,6 +5,22 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.13.0 — 2026-12-29
+
+### Added
+
+- `jat install screen-cam` installs Screen Cam on Debian, and `jat update screen-cam` moves it to its latest release.
+
+### Changed
+
+- `jat update` moves any local build of jat back to the latest release, and says when it is replacing one.
+
+### Fixed
+
+- On a Mac, `jat install --all` no longer tries to install the two Cinnamon desktop extensions.
+
+Upgrade: nothing to do
+
 ## v0.12.0 — 2026-12-28
 
 ### Changed
