@@ -5,6 +5,14 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.14.1 — 2026-12-30
+
+### Fixed
+
+- `jat release` keeps notes your editor saved even if it then exits with an error, and an editor set with quotes, `env` or a variable in front now works.
+
+Upgrade: nothing to do
+
 ## v0.14.0 — 2026-12-30
 
 ### Added
