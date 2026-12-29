@@ -21,6 +21,15 @@ func TestWaiting(t *testing.T) {
 		{"nano", "nano", false},
 		{"vim -u NONE", "vim -u NONE", false},
 		{"/opt/code/vim", "/opt/code/vim", false},
+		{`"/opt/code tools/vim"`, `"/opt/code tools/vim"`, false},
+		{`"/opt/my tools/code" -n`, `"/opt/my tools/code" --wait -n`, true},
+		{`/opt/my\ tools/code`, `/opt/my\ tools/code --wait`, true},
+		{"FOO=1 code", "FOO=1 code --wait", true},
+		{`FOO="a b" code -w`, `FOO="a b" code -w`, true},
+		{"env FOO=1 code -n", "env FOO=1 code --wait -n", true},
+		{"/usr/bin/env -i -u BAR code", "/usr/bin/env -i -u BAR code --wait", true},
+		{"FOO=code vim", "FOO=code vim", false},
+		{"", "", false},
 	} {
 		got, window := waiting(c.in)
 		if got != c.want || window != c.window {
@@ -63,4 +72,32 @@ func TestEditorSeesThroughSensibleEditor(t *testing.T) {
 	check("saved, not installed", "sensible-editor")
 	t.Setenv("EDITOR", "vim")
 	check("$EDITOR wins", "vim")
+}
+
+func TestStartable(t *testing.T) {
+	home := t.TempDir()
+	dir := filepath.Join(home, "my tools")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ed"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", dir)
+	for command, want := range map[string]bool{
+		"ed":                           true,
+		`"` + dir + `/ed" --flag`:      true,
+		`'` + dir + `/ed'`:             true,
+		`~/my\ tools/ed`:               true,
+		`"$HOME/my tools/ed"`:          true,
+		"env FOO=1 ed":                 true,
+		dir + "/ed":                    false, // sh splits it too
+		"FOO=1":                        false,
+		filepath.Join(home, "missing"): false,
+	} {
+		if got := startable(command); got != want {
+			t.Errorf("startable(%s) = %v, want %v", command, got, want)
+		}
+	}
 }

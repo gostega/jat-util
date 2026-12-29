@@ -84,27 +84,96 @@ func selectedEditor() string {
 		}
 		e = strings.TrimSpace(m[1])
 	}
-	prog, _, _ := strings.Cut(e, " ")
-	if _, err := exec.LookPath(prog); err != nil {
+	if !startable(e) {
 		return ""
 	}
 	return e
 }
 
+var assignmentRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
+
+// program finds the program an editor command starts, reading the command as
+// sh does: quotes and backslashes hold a word together, and NAME=value words
+// and env in front are not the program. name is unquoted; end is where its
+// word stops in command, which is where a flag can go. name is "" when there
+// is none.
+func program(command string) (name string, end int) {
+	env, skip := false, false
+	for i := 0; i < len(command); {
+		if command[i] == ' ' || command[i] == '\t' {
+			i++
+			continue
+		}
+		word, next := readWord(command, i)
+		raw := command[i:next]
+		i = next
+		switch {
+		case skip:
+			skip = false
+		case assignmentRe.MatchString(raw):
+		case env && strings.HasPrefix(raw, "-"):
+			skip = raw == "-u" || raw == "-C" || raw == "--unset" || raw == "--chdir"
+		case !env && filepath.Base(word) == "env":
+			env = true
+		default:
+			if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(raw, "~/") {
+				word = filepath.Join(home, word[2:])
+			}
+			return word, i
+		}
+	}
+	return "", len(command)
+}
+
+// readWord reads the word that starts at i, without its quotes, and returns
+// where it ends.
+func readWord(s string, i int) (string, int) {
+	var b strings.Builder
+	quote := byte(0)
+	for ; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case quote == 0 && (c == ' ' || c == '\t'):
+			return b.String(), i
+		case quote == 0 && (c == '"' || c == '\''):
+			quote = c
+		case c == quote:
+			quote = 0
+		case c == '\\' && quote != '\'' && i+1 < len(s):
+			i++
+			b.WriteByte(s[i])
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String(), i
+}
+
+// startable reports whether the command's program is installed. One named
+// through a variable is left for sh to find.
+func startable(command string) bool {
+	name, _ := program(command)
+	if strings.ContainsAny(name, "$`") {
+		return true
+	}
+	_, err := exec.LookPath(name)
+	return err == nil
+}
+
 // waiting returns an editor command that returns only when the file is closed,
 // and whether it opens a window of its own.
 func waiting(command string) (string, bool) {
-	prog, args, _ := strings.Cut(strings.TrimSpace(command), " ")
-	flag, ok := waitFlags[filepath.Base(strings.Trim(prog, `"'`))]
+	name, end := program(command)
+	flag, ok := waitFlags[filepath.Base(name)]
 	if !ok {
 		return command, false
 	}
-	for _, a := range strings.Fields(args) {
+	for _, a := range strings.Fields(command[end:]) {
 		if a == flag || a == shortWaitFlags[flag] {
 			return command, true
 		}
 	}
-	return strings.TrimSpace(prog + " " + flag + " " + args), true
+	return command[:end] + " " + flag + command[end:], true
 }
 
 // editorCommand opens path in the user's editor and returns when they are done
@@ -126,7 +195,7 @@ var terminalEditors = []string{"nano", "micro", "vim", "nvim", "vi", "hx", "emac
 // one jat knows that is installed.
 func editorChoices() []string {
 	current := editor()
-	prog, _, _ := strings.Cut(current, " ")
+	name, _ := program(current)
 	choices := []string{current}
 	windowed := make([]string, 0, len(waitFlags))
 	for e := range waitFlags {
@@ -134,7 +203,7 @@ func editorChoices() []string {
 	}
 	slices.Sort(windowed)
 	for _, e := range slices.Concat(terminalEditors, windowed) {
-		if e == filepath.Base(prog) {
+		if e == filepath.Base(name) {
 			continue
 		}
 		if _, err := exec.LookPath(e); err == nil {
@@ -174,9 +243,9 @@ func pickEditor() (bool, error) {
 			pickedEditor = choices[n-1]
 			return true, nil
 		}
-		prog, _, _ := strings.Cut(a, " ")
-		if _, err := exec.LookPath(prog); err != nil {
-			fmt.Println(paintOut.caution(fmt.Sprintf("%s is not installed.", prog)))
+		if !startable(a) {
+			name, _ := program(a)
+			fmt.Println(paintOut.caution(fmt.Sprintf("%s is not installed.", name)))
 			continue
 		}
 		pickedEditor = a
