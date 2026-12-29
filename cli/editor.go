@@ -111,7 +111,7 @@ func program(command string) (name string, end int, wrapped bool) {
 		switch {
 		case skip:
 			skip = false
-		case assignmentRe.MatchString(raw):
+		case assignmentRe.MatchString(raw), env && assignmentRe.MatchString(word):
 			wrapped = true
 		case env && strings.HasPrefix(raw, "-"):
 			skip = raw == "-u" || raw == "-C" || raw == "--unset" || raw == "--chdir"
@@ -156,7 +156,7 @@ func readWord(s string, i int) (string, int) {
 // editor that does not start leads back to the same question.
 func startable(command string) bool {
 	name, _, wrapped := program(command)
-	if name != "" && (wrapped || strings.ContainsAny(name, "$`")) {
+	if wrapped || strings.ContainsAny(name, "$`") {
 		return true
 	}
 	_, err := exec.LookPath(name)

@@ -30,6 +30,8 @@ func TestWaiting(t *testing.T) {
 		{"env FOO=1 code -n", "env FOO=1 code --wait -n", true},
 		{"/usr/bin/env -i -u BAR code", "/usr/bin/env -i -u BAR code --wait", true},
 		{"FOO=code vim", "FOO=code vim", false},
+		{"env 'FOO=1' code", "env 'FOO=1' code --wait", true},
+		{"'FOO=1' code", "'FOO=1' code", false}, // a program with that name
 		{`code --user-data-dir "/tmp/a -w b"`, `code --wait --user-data-dir "/tmp/a -w b"`, true},
 		{`code "-w"`, `code "-w"`, true},
 		{`"/tmp/co\de"`, `"/tmp/co\de"`, false},
@@ -115,7 +117,7 @@ func TestStartable(t *testing.T) {
 		"env PATH=/elsewhere theirs":   true, // only env can tell
 		"env -S 'theirs --flag'":       true,
 		dir + "/ed":                    false, // sh splits it too
-		"FOO=1":                        false,
+		"env -Sed":                     true,
 		filepath.Join(home, "missing"): false,
 	} {
 		if got := startable(command); got != want {
