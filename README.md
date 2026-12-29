@@ -16,7 +16,7 @@ or `mac` command to see what it would do without doing it.
 | `jat vault` | choose the password manager that carries a bundle | [Password managers](https://gostega.github.io/jat-util/password-managers.html) |
 | `jat shell`, `jat mac` `dock-clean`, `default` | login shell, Dock, macOS defaults | [Shell and Mac](https://gostega.github.io/jat-util/shell-and-mac.html) |
 | `jat release`, `jat changelog` | release any GitHub repo, with notes from its commits | [Release](https://gostega.github.io/jat-util/release.html) |
-| `jat update`, `jat version` | update jat itself; what is installed | |
+| `jat update`, `jat version` | update jat, or an app it installed; what is installed | |
 
 [Reference](https://gostega.github.io/jat-util/reference.html) has the full help and every tool jat knows.
 
@@ -59,10 +59,22 @@ jat update                             # replace this binary with the latest rel
 ```
 
 `update` swaps the file in place by rename, so it is safe to run from the
-binary being replaced. It only updates a binary that came from a release: a
-build from source reports `dev` (or a bare commit hash) and is left alone —
-rebuild with `make install` instead. Release candidates (`-rcN` tags) are
-built by CI but never published, so `update` never offers one.
+binary being replaced. A build from source is replaced too, even one that is
+ahead of the release, so this is also how to get back from a local build; jat
+says when that is what it is doing, and `make install` puts the build back.
+Release candidates (`-rcN` tags) are built by CI but never published, so
+`update` never offers one.
+
+```sh
+jat update screen-cam --check          # the same questions about an app
+jat update screen-cam                  # move it to its latest release
+```
+
+For an app, jat compares the installed version with the app's latest GitHub
+release, runs the app's own installer when they differ, and checks that the
+release is the version you now get. A local build is replaced here too. Today
+this covers [Screen Cam](https://github.com/gostega/screen-cam); update
+anything else with what installed it (`brew`, `apt`, `mise`, ...).
 
 ## INSTALLING TOOLS
 
@@ -83,8 +95,8 @@ jat install --all --dry-run  # the plan, in dependency order, running nothing (-
 - When a tool needs a line in your shell's startup file before a new terminal
   can find it (anything from mise, or a binary in `~/.local/bin`), jat adds it
   and shows you the line. `--show` prints it too.
-- Node, pnpm and Ruby are started once after installing, and one that does not
-  start is a failure, not a tick.
+- Node, pnpm, Ruby and Screen Cam are asked for their version after installing,
+  and one that does not answer is a failure, not a tick.
 - Installs run parents first, stream each command's output, carry on past a
   failure, and skip anything that needed the failed tool.
 

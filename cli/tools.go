@@ -24,6 +24,14 @@ type Tool struct {
 	Check   []string
 	Starts  bool
 
+	// Only names the profiles a tool can run on, for one whose method exists
+	// on more: a curlscript is found everywhere, a Linux app is not.
+	Only []string
+
+	// Repo is the GitHub repo the tool is released from. Setting it is what
+	// lets `jat update <tool>` update it (see updateApp for what it assumes).
+	Repo string
+
 	// Prefer, set only from the user's config, is the method that wins over
 	// the profile order; Installer names the user installer behind it.
 	Prefer    string
@@ -174,6 +182,18 @@ var tools = map[string]Tool{
 		App:     "logioptionsplus",
 		Methods: map[string]string{"manual": ""},
 		Docs:    "https://www.logitech.com/software/logi-options-plus.html",
+	},
+	"screen-cam": {
+		Group: "Apps",
+		// Its own installer: the latest release into ~/.local/bin, checked
+		// against the release's checksums, a menu entry, and a restart if it
+		// was running. It asks before setting up the virtual camera (sudo),
+		// reading the terminal itself, so the pipe does not swallow that.
+		Only:    []string{"debian"},
+		Starts:  true, // a failed download leaves nothing, and the pipe hides it
+		Repo:    "gostega/screen-cam",
+		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/screen-cam/main/install.sh | sh"},
+		Docs:    "https://github.com/gostega/screen-cam",
 	},
 	"claude": {
 		Group:   "Apps",
@@ -353,6 +373,7 @@ var tools = map[string]Tool{
 		// A Cinnamon extension: Alt+Tab between apps, Alt+` straight to the
 		// app's next window. Only a Cinnamon desktop can have it, so the
 		// cinnamon binary gates it; installed means it is in the enabled list.
+		Only:    []string{"debian"},
 		Bin:     "cinnamon",
 		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-switching@gostega'"`},
 		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- switching"},
@@ -363,6 +384,7 @@ var tools = map[string]Tool{
 		// A Cinnamon extension from the same repo, separate from the
 		// switching one so either can be had alone: Alt+Backspace deletes to
 		// the start of the line in any app, like Cmd+Backspace.
+		Only:    []string{"debian"},
 		Bin:     "cinnamon",
 		Check:   []string{"bash", "-c", `gsettings get org.cinnamon enabled-extensions 2>/dev/null | grep -q "'mac-text-keys@gostega'"`},
 		Methods: map[string]string{"curlscript": "curl -fsSL https://raw.githubusercontent.com/gostega/cinnamon-macos/main/install.sh | bash -s -- text-keys"},

@@ -61,6 +61,7 @@ stand-in `op` in `test/testdata/`).
 | `action.go` | a template's non-file steps; each kind is an existing jat command plus a "done?" check |
 | `shell.go` | `jat shell`: make an installed shell the login shell (`/etc/shells`, `chsh`) |
 | `update.go` | self-update from GitHub releases; asset naming |
+| `updateapp.go` | `jat update <app>`: compares versions and checks the result; the app's own installer does the replacing. A tool joins by setting `Repo` in `tools.go` |
 | `nextterminal.go` | after an install: the startup-file line a new terminal needs, and whether the tool starts |
 | `release.go` | `jat release`: tag and publish the repo it runs in (from the remote URL, or `--repo`), from a clean, in-sync HEAD; version from its tags checked against its latest GitHub release |
 | `releasenotes.go` | the CHANGELOG.md section on its way to the tag: draft, settle the gaps (editor, or `--yes`), commit, the tag message |
@@ -110,7 +111,8 @@ non-`rc` tags.
 - **Version is never a literal in source.** `cli.Version` and `cli.Commit` are
   set by `ldflags` (`-X github.com/gostega/jat-util/cli.Version=…`) from the
   Makefile and the release workflow. A binary reporting
-  `dev` was built from source and `jat update` deliberately will not replace it.
+  `dev` was built from source. `jat update` replaces any local build with the
+  latest release, on purpose: it is the way back from one.
 - **Release asset names are a contract.** `assetName()` in `update.go` must
   match what the workflow uploads. Change both or neither.
 - **`configs.go` is a curated list, not a sweep.** Send only touches paths
@@ -161,8 +163,8 @@ non-`rc` tags.
   will …".
 - Work on a branch; merge into `main` as whole, tested chunks. Release tags go
   on `main`.
-- Semantic versioning: a new user-visible capability bumps the minor, fixes
-  bump the patch.
+- Semantic versioning: a new user-visible capability bumps the minor; fixes
+  and purely cosmetic changes bump the patch.
 - Push the working branch as work lands and open a pull request; James merges
   it. Check the outgoing commits for secrets and personal data first: this
   repo is public.

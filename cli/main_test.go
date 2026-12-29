@@ -26,6 +26,8 @@ func TestResolve(t *testing.T) {
 		{tool: "gh", profile: "freebsd", wantErr: true},                // unknown profile
 		{tool: "ghostty", profile: "debian", want: "apt"},              // the community .deb
 		{tool: "magnet", profile: "debian", wantErr: true},             // App Store only, so nothing on linux
+		{tool: "screen-cam", profile: "debian", want: "curlscript"},
+		{tool: "screen-cam", profile: "macos", wantErr: true}, // a Linux app: its script exists, and would only fail
 	}
 
 	for _, c := range cases {
@@ -69,6 +71,10 @@ func TestIsReleaseVersion(t *testing.T) {
 		"b9bdf3f":     false, // untagged local build
 		"1.2.3-dirty": false, // built from a modified tree
 		"":            false,
+
+		"1.2.3-4-gb9bdf3f":        false, // built between two releases
+		"v1.2.3-4-gb9bdf3f-dirty": false,
+		"1.2.3-rc1":               false, // never published
 	} {
 		if got := isReleaseVersion(v); got != want {
 			t.Errorf("isReleaseVersion(%q) = %v, want %v", v, got, want)

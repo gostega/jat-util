@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -22,7 +24,13 @@ func assetName() string {
 func cmdUpdate(args []string) error {
 	fs := flag.NewFlagSet("update", flag.ExitOnError)
 	check := fs.Bool("check", false, "report the latest version without installing it")
-	fs.Parse(args)
+	fs.Parse(flagsFirst(fs, args))
+	if fs.NArg() > 1 {
+		return errors.New("usage: jat update [<app>] [--check]")
+	}
+	if fs.NArg() == 1 && fs.Arg(0) != "jat" {
+		return updateApp(fs.Arg(0), *check)
+	}
 
 	latest, err := latestReleaseTag(repo)
 	if err != nil {
@@ -30,7 +38,7 @@ func cmdUpdate(args []string) error {
 	}
 
 	if *check {
-		fmt.Printf("installed: %s\n", Version)
+		fmt.Printf("installed: %s%s\n", Version, localNote(Version))
 		if latest == "" {
 			fmt.Printf("latest:    (no releases published for %s yet)\n", repo)
 			return nil
@@ -44,13 +52,6 @@ func cmdUpdate(args []string) error {
 
 	if latest == "" {
 		return fmt.Errorf("%s has no published releases to update to — cut one with `jat release`", repo)
-	}
-	// Anything that isn't a plain semver came from a local build: the Makefile
-	// stamps in `git describe`, so an untagged tree yields a bare sha and a
-	// modified one a -dirty suffix. None of those should be silently replaced
-	// by a release binary.
-	if !isReleaseVersion(Version) {
-		return fmt.Errorf("this is a local build (version %q) — refusing to replace it with release %s; use `make install` instead", Version, latest)
 	}
 	if sameVersion(Version, latest) {
 		fmt.Printf("already on %s\n", latest)
@@ -66,7 +67,9 @@ func cmdUpdate(args []string) error {
 		dest = resolved
 	}
 
-	fmt.Printf("updating %s: %s -> %s\n", dest, Version, latest)
+	// A local build is replaced too: this is the way back from one to the
+	// release. It may be ahead of the release, so it is named, not hidden.
+	fmt.Printf("updating %s: %s%s -> %s\n", dest, Version, localNote(Version), latest)
 	if err := downloadRelease(latest, dest); err != nil {
 		return err
 	}
@@ -124,8 +127,21 @@ func sameVersion(a, b string) bool {
 	return strings.TrimPrefix(a, "v") == strings.TrimPrefix(b, "v")
 }
 
+var releaseVersionRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+$`)
+
 // isReleaseVersion reports whether v looks like it came from a release build
-// rather than a local one. "1.2.3" yes; "dev", "b9bdf3f", "1.2.3-dirty" no.
+// rather than a local one. Local builds are stamped with `git describe`: a
+// bare sha before the first tag, "1.2.3-4-gb9bdf3f" after one, "-dirty" when
+// the tree was modified. Release candidates are never published, so one of
+// those is local too.
 func isReleaseVersion(v string) bool {
-	return semverRe.MatchString(v) && !strings.HasSuffix(v, "-dirty")
+	return releaseVersionRe.MatchString(v)
+}
+
+// localNote follows a version that did not come from a release.
+func localNote(v string) string {
+	if isReleaseVersion(v) {
+		return ""
+	}
+	return " (local build)"
 }
