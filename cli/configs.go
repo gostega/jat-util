@@ -42,6 +42,12 @@ var configs = map[string]ConfigItem{
 		Paths: []string{".config/ghostty", ghosttyAppSupport + "config", ghosttyAppSupport + "config.ghostty"},
 		Desc:  "Ghostty terminal config",
 	},
+	"screen-cam": {
+		// Its two files by name: it writes config.json.tmp beside them while
+		// saving. A setting the other version lacks gets its default.
+		Paths: []string{".config/screen-cam/config.json", ".config/screen-cam/presets.json"},
+		Desc:  "Screen Cam settings, shortcuts and presets",
+	},
 	"karabiner": {
 		Paths: []string{".config/karabiner"},
 		Desc:  "Karabiner-Elements key remapping",

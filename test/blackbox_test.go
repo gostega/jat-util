@@ -451,3 +451,28 @@ func TestReceiveKeepsJatsPathLineAndCanTakeOneFile(t *testing.T) {
 		t.Errorf("a second receive found something to do:\n%s", out)
 	}
 }
+
+// Screen Cam's settings and presets move; the file it writes while saving does
+// not.
+func TestMigrateCarriesScreenCam(t *testing.T) {
+	const dir = ".config/screen-cam/"
+	config, presets := `{"fps": 15}`+"\n", `[{"name": "Label", "width": 640, "height": 480}]`+"\n"
+	old, home := t.TempDir(), t.TempDir()
+	writeFiles(t, old, map[string]string{dir + "config.json": config, dir + "presets.json": presets, dir + "config.json.tmp": "{"})
+	writeFiles(t, home, map[string]string{dir + "presets.json": "[]\n"})
+	bundle := filepath.Join(t.TempDir(), "b.tar.gz")
+	if out, err := run(t, old, nil, "migrate", "send", "--transport", "file", "--all", "--out", bundle); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, err := run(t, home, nil, "migrate", "receive", bundle, "--all"); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for name, want := range map[string]string{"config.json": config, "presets.json": presets} {
+		if got := readFile(t, filepath.Join(home, dir, name)); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	if fileExists(filepath.Join(home, dir, "config.json.tmp")) {
+		t.Error("the half-written file came along")
+	}
+}
