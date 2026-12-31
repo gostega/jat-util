@@ -5,6 +5,14 @@ trailers (`Changelog:`, `Release-Note:`, `Upgrade:`); `make changelog` prints
 the unreleased block. Every entry ends with an `Upgrade:` line, even when it
 is "nothing to do".
 
+## v0.15.0 — 2027-01-01
+
+### Added
+
+- `jat migrate` carries Screen Cam's settings, shortcuts and presets.
+
+Upgrade: nothing to do
+
 ## v0.14.1 — 2026-12-30
 
 ### Fixed
