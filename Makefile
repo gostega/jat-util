@@ -4,7 +4,7 @@ BUILD_DIR := ./bin
 # Debian and macOS shells; ~/bin only joins PATH if it existed at login, which
 # is exactly the trap a fresh install falls into.
 INSTALL_DIR ?= $(HOME)/.local/bin
-VERSION := $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo "dev")
+VERSION := $(shell git describe --tags --match 'v*' --always --dirty 2>/dev/null | sed 's/^v//' || echo "dev")
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 LDFLAGS := -X github.com/gostega/jat-util/cli.Version=$(VERSION) -X github.com/gostega/jat-util/cli.Commit=$(COMMIT)
 
